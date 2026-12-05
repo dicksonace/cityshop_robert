@@ -10,22 +10,36 @@ export interface JunipayStatus {
     source: 'none' | 'env' | 'admin';
     configured: boolean;
     collections_enabled: boolean;
+    rmb_collections_enabled: boolean;
     payouts_enabled: boolean;
     auto_payout: boolean;
     auto_payout_bank: boolean;
     auto_payout_other_momo: boolean;
     sandbox: boolean;
     collections_available: boolean;
+    rmb_collections_available: boolean;
     payouts_available: boolean;
     client_id: string;
     admin_private_key_set: boolean;
     callback_url: string;
 }
 
-type Flag = 'collections_enabled' | 'payouts_enabled' | 'auto_payout' | 'auto_payout_bank' | 'auto_payout_other_momo' | 'sandbox';
+type Flag =
+    | 'collections_enabled'
+    | 'rmb_collections_enabled'
+    | 'payouts_enabled'
+    | 'auto_payout'
+    | 'auto_payout_bank'
+    | 'auto_payout_other_momo'
+    | 'sandbox';
 
 const flags: { key: Flag; label: string; hint: string }[] = [
     { key: 'collections_enabled', label: 'Collections', hint: 'Buyers can pay by Mobile Money prompt (checkout, wallet and GSM recharge, scan to pay).' },
+    {
+        key: 'rmb_collections_enabled',
+        label: 'RMB wallet add money',
+        hint: 'Junipay Mobile Money only on China / RMB. Uses the same Junipay keys and Formula/TxtConnect SMS. No RMB withdrawal.',
+    },
     { key: 'payouts_enabled', label: 'Payouts', hint: 'Show “Send via Junipay” on withdrawals.' },
     { key: 'auto_payout', label: 'Pay withdrawals automatically', hint: 'New withdrawals are sent through Junipay straight away, instead of Paystack.' },
     { key: 'auto_payout_bank', label: 'Pay bank withdrawals automatically', hint: 'Turn off to pay bank withdrawals manually. MoMo withdrawals are not affected.' },

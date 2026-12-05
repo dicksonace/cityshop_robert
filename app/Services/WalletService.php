@@ -140,6 +140,49 @@ class WalletService
     }
 
     /**
+     * Credit RMB after a verified Junipay MoMo collection (add money only — no RMB withdrawal).
+     * Uses the same Junipay keys and Formula/TxtConnect SMS stack as CityUnlock GHS top-ups.
+     */
+    public static function creditRmbFromVerifiedTopUp(
+        int $userId,
+        float $rmbAmount,
+        string $reference,
+        string $method,
+        bool $notify = true,
+    ): bool {
+        $balance = DB::transaction(function () use ($userId, $rmbAmount, $reference, $method) {
+            if (WalletTransaction::where('reference', $reference)->exists()) {
+                return null;
+            }
+
+            $wallet = Wallet::where('user_id', $userId)->lockForUpdate()->first()
+                ?? static::ensure(User::query()->findOrFail($userId));
+
+            $wallet->increment('rmb_balance', $rmbAmount);
+            WalletTransactionService::recordRmbFundAdded($userId, $rmbAmount, $method, $reference);
+
+            return (float) $wallet->rmb_balance;
+        });
+
+        if ($balance !== null && $notify) {
+            $user = User::query()->find($userId);
+            try {
+                $user?->notify(new \App\Notifications\RmbWalletFundedNotification(
+                    $rmbAmount,
+                    $method,
+                    $reference,
+                    (float) $balance,
+                    now('Africa/Accra'),
+                ));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return $balance !== null;
+    }
+
+    /**
      * Instant peer-to-peer transfer in GHS between CityShop wallets.
      *
      * @return array{reference: string, amount: float, note: ?string}

@@ -39,12 +39,13 @@ class JunipaySettingsController extends Controller
     }
 
     /**
-     * @return array{collections_enabled?: bool, payouts_enabled?: bool, auto_payout?: bool, auto_payout_bank?: bool, auto_payout_other_momo?: bool, sandbox?: bool}
+     * @return array{collections_enabled?: bool, rmb_collections_enabled?: bool, payouts_enabled?: bool, auto_payout?: bool, auto_payout_bank?: bool, auto_payout_other_momo?: bool, sandbox?: bool}
      */
     public static function validatedSettings(Request $request): array
     {
         return $request->validate([
             'collections_enabled' => ['sometimes', 'boolean'],
+            'rmb_collections_enabled' => ['sometimes', 'boolean'],
             'payouts_enabled' => ['sometimes', 'boolean'],
             'auto_payout' => ['sometimes', 'boolean'],
             'auto_payout_bank' => ['sometimes', 'boolean'],

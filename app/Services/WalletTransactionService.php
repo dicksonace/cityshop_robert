@@ -350,6 +350,18 @@ class WalletTransactionService
         return $type->label();
     }
 
+    public static function recordRmbFundAdded(int $userId, float $amount, string $method, ?string $reference = null): void
+    {
+        static::record(
+            userId: $userId,
+            type: WalletTransactionType::RmbFundAdded,
+            amount: $amount,
+            description: "RMB credited via {$method}",
+            reference: $reference ?? PaymentReference::recharge(),
+            currency: 'RMB',
+        );
+    }
+
     public static function recordAdminRmbCredit(int $userId, float $amount, int $adminId, ?string $note = null): WalletTransaction
     {
         $description = 'RMB added by admin';

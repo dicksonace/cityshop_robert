@@ -237,6 +237,8 @@ class JunipayService implements HostedPaymentGateway
         $quote = $this->rechargeQuote($creditGhs, $method);
         $reference = PaymentReference::recharge();
         $email = $user->billingEmail();
+        $isRmb = strtoupper((string) ($extraMetadata['wallet_currency'] ?? '')) === 'RMB';
+        $title = $isRmb ? 'CityUnlock RMB wallet add money' : 'CityShop wallet top-up';
 
         $data = $this->initializePayment(
             $email,
@@ -253,7 +255,7 @@ class JunipayService implements HostedPaymentGateway
                 'expected_amount' => $quote['charge'],
             ], $extraMetadata),
             $callbackUrl,
-            'CityShop wallet top-up',
+            $title,
             (string) $user->mobile,
         );
 

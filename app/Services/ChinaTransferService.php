@@ -824,6 +824,7 @@ class ChinaTransferService
             'status_message' => $this->buyerStatusMessage(),
             'external_enabled' => $this->isExternalOpen(),
             'wallet_funding_enabled' => $this->isOpen(),
+            'rmb_junipay_topup_enabled' => \App\Services\PlatformSettings::junipayRmbCollectionsAvailable(),
             'channel' => 'alipay',
             'channel_label' => 'Alipay',
             'instructions' => $settings->instructions,

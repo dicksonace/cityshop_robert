@@ -82,7 +82,15 @@ class FlutterwaveWebhookController extends Controller
             }
 
             if ($userId > 0 && $credit > 0 && $reference !== '') {
-                WalletService::creditFromVerifiedTopUp($userId, $credit, $reference, $method);
+                $walletCurrency = strtoupper((string) ($meta['wallet_currency'] ?? 'GHS'));
+                if ($walletCurrency === 'RMB') {
+                    $rmbCredit = isset($meta['rmb_credit']) ? (float) $meta['rmb_credit'] : 0;
+                    if ($rmbCredit > 0) {
+                        WalletService::creditRmbFromVerifiedTopUp($userId, $rmbCredit, $reference, $method);
+                    }
+                } else {
+                    WalletService::creditFromVerifiedTopUp($userId, $credit, $reference, $method);
+                }
             }
 
             return;

@@ -340,7 +340,38 @@ class WalletController extends Controller
         $validated = $request->validate([
             'amount' => ['required', 'numeric', 'min:5', 'max:50000'],
             'method' => ['required', 'in:momo,card'],
+            'wallet_currency' => ['sometimes', 'in:GHS,RMB,ghs,rmb'],
         ]);
+
+        $walletCurrency = strtoupper((string) ($validated['wallet_currency'] ?? 'GHS'));
+        $isRmb = $walletCurrency === 'RMB';
+        $extraMeta = [];
+
+        if ($isRmb) {
+            if ($gateway->name() !== 'junipay') {
+                return back()->with('error', 'RMB wallet add money is Junipay Mobile Money only.');
+            }
+            if (! PlatformSettings::junipayRmbCollectionsAvailable()) {
+                return back()->with('error', 'RMB wallet Junipay add money is turned off.');
+            }
+            if (! $request->user()->canUseRmbWallet()) {
+                return back()->with('error', 'China / RMB is not available for this account.');
+            }
+            if ($validated['method'] !== 'momo') {
+                return back()->with('error', 'RMB wallet add money supports Mobile Money only.');
+            }
+            try {
+                $quote = WalletService::convertQuote('ghs_to_rmb', (float) $validated['amount']);
+            } catch (\RuntimeException $e) {
+                return back()->with('error', $e->getMessage());
+            }
+            $extraMeta = [
+                'wallet_currency' => 'RMB',
+                'rmb_credit' => (float) $quote['amount_rmb'],
+                'ghs_per_rmb' => $quote['rate'],
+                'purpose' => 'rmb_wallet_topup',
+            ];
+        }
 
         if (! $gateway->isAvailable()) {
             $message = $gateway->unavailableMessage();
@@ -356,6 +387,8 @@ class WalletController extends Controller
                 (float) $validated['amount'],
                 $validated['method'],
                 route('wallet.'.$gateway->name().'.callback'),
+                null,
+                $extraMeta,
             );
 
             if ($request->expectsJson()) {
@@ -364,9 +397,11 @@ class WalletController extends Controller
                     'reference' => $data['reference'],
                     'email' => $data['email'],
                     'amount' => $data['credit'],
+                    'rmb_credit' => $extraMeta['rmb_credit'] ?? null,
                     'fee' => $data['fee'],
                     'charge' => $data['charge'],
                     'gateway' => $gateway->name(),
+                    'wallet_currency' => $walletCurrency,
                 ]);
             }
 
@@ -424,6 +459,18 @@ class WalletController extends Controller
                 ]);
 
                 return redirect()->route('wallet.index')->with('error', 'Payment amount could not be verified.');
+            }
+
+            $walletCurrency = strtoupper((string) ($metadata['wallet_currency'] ?? 'GHS'));
+            if ($walletCurrency === 'RMB') {
+                $rmbCredit = isset($metadata['rmb_credit']) ? (float) $metadata['rmb_credit'] : 0;
+                if ($rmbCredit <= 0) {
+                    return redirect()->route('wallet.china-rmb.index')->with('error', 'Invalid RMB credit amount.');
+                }
+                WalletService::creditRmbFromVerifiedTopUp($request->user()->id, $rmbCredit, $reference, $method);
+
+                return redirect()->route('wallet.china-rmb.index')
+                    ->with('success', '¥'.number_format($rmbCredit, 2).' credited to your RMB wallet.');
             }
 
             WalletService::creditFromVerifiedTopUp($request->user()->id, $credit, $reference, $method);

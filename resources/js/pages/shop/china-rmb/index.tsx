@@ -1,5 +1,5 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useEffect } from 'react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { FormEvent, useEffect } from 'react';
 
 import { RmbAutoRefreshChip } from '@/components/china/rmb-transfer-status-badge';
 import { RmbTransferListItem } from '@/components/china/rmb-transfer-list-item';
@@ -54,11 +54,15 @@ type SellTransfer = {
 
 type Kyc = { can_store_funds?: boolean };
 
+type BuyConfigWithTopup = BuyConfig & {
+    rmb_junipay_topup_enabled?: boolean;
+};
+
 interface Props {
     wallet: Wallet;
     kyc?: Kyc;
     buy: {
-        config: BuyConfig;
+        config: BuyConfigWithTopup;
         transfers: BuyTransfer[];
     };
     sell: {
@@ -85,14 +89,28 @@ function sellGhsPerRmb(rate: SellRate): number | null {
     return Number.isFinite(value) && value > 0 ? value : null;
 }
 
-/** China / RMB entry: Buy RMB (pay GHS → Alipay) or Sell RMB. No convert / no hold. */
-export default function ChinaRmbHub({ buy, sell, kyc }: Props) {
+/** China / RMB entry: optional RMB wallet Junipay add-money, Buy RMB, or Sell RMB. */
+export default function ChinaRmbHub({ buy, sell, kyc, wallet }: Props) {
     const { auth, flash } = usePage<SharedData>().props;
     const walletHref = auth.user?.role === 'seller' ? route('seller.wallet') : route('wallet.index');
     const buyRate = buy.config.rate;
     const sellRateValue = sellGhsPerRmb(sell.config.rate);
     const buyHours = buy.config.transfer_hours;
     const sellOpen = sell.config.enabled && sellRateValue !== null;
+    const rmbTopup = buy.config.rmb_junipay_topup_enabled === true;
+    const topupForm = useForm({
+        amount: '',
+        method: 'momo',
+        wallet_currency: 'RMB',
+    });
+    const submitTopup = (e: FormEvent) => {
+        e.preventDefault();
+        if (!kyc?.can_store_funds) {
+            router.visit(route('kyc.index'));
+            return;
+        }
+        topupForm.post(route('wallet.add-funds.junipay'));
+    };
     const openRequest = (href: string) => {
         if (!kyc?.can_store_funds) {
             router.visit(route('kyc.index'));
@@ -134,8 +152,44 @@ export default function ChinaRmbHub({ buy, sell, kyc }: Props) {
                 </Link>
                 <h1 className="mt-3 text-2xl font-black text-gray-900">China / RMB</h1>
                 <p className="mt-1 text-sm text-gray-500">
-                    Buy RMB for Alipay at today’s rate, or sell RMB for MoMo. No RMB is held in your wallet.
+                    Buy RMB for Alipay at today’s rate, or sell RMB for MoMo.
+                    {rmbTopup ? ' Add money to your RMB wallet with Junipay Mobile Money when enabled.' : ''}
                 </p>
+
+                {rmbTopup && (
+                    <div className="mt-5 rounded-2xl border border-orange-200 bg-orange-50 p-5 shadow-sm">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-orange-700">RMB wallet</p>
+                        <p className="mt-2 text-3xl font-black text-gray-900">¥{(wallet.rmb_balance ?? 0).toFixed(2)}</p>
+                        <p className="mt-1 text-sm text-gray-600">
+                            Junipay add money only · same keys and Formula/TxtConnect SMS as CityUnlock · no withdrawal
+                        </p>
+                        <form onSubmit={submitTopup} className="mt-4 space-y-3">
+                            <label className="block text-sm font-semibold text-gray-700">
+                                Amount to pay (GH₵)
+                                <input
+                                    type="number"
+                                    min={5}
+                                    step="0.01"
+                                    required
+                                    value={topupForm.data.amount}
+                                    onChange={(e) => topupForm.setData('amount', e.target.value)}
+                                    className="mt-1 w-full rounded-xl border border-orange-200 bg-white px-3 py-2.5 text-base font-bold text-gray-900"
+                                    placeholder="Min 5"
+                                />
+                            </label>
+                            {topupForm.errors.amount && (
+                                <p className="text-sm font-medium text-red-600">{topupForm.errors.amount}</p>
+                            )}
+                            <button
+                                type="submit"
+                                disabled={topupForm.processing}
+                                className="inline-flex w-full items-center justify-center rounded-xl bg-orange-600 py-3 text-sm font-extrabold text-white transition hover:bg-orange-700 disabled:opacity-60"
+                            >
+                                {topupForm.processing ? 'Opening Junipay…' : 'Add money (Junipay)'}
+                            </button>
+                        </form>
+                    </div>
+                )}
 
                 <div className="mt-5 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-700 p-5 text-white shadow-lg">
                     <p className="text-xs font-semibold uppercase tracking-wide text-white/70">Buy RMB</p>

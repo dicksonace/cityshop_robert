@@ -1068,7 +1068,7 @@ class PlatformSettings
     }
 
     /**
-     * @return array{collections_enabled: bool, payouts_enabled: bool, auto_payout: bool, auto_payout_bank: bool, auto_payout_other_momo: bool, sandbox: bool}
+     * @return array{collections_enabled: bool, rmb_collections_enabled: bool, payouts_enabled: bool, auto_payout: bool, auto_payout_bank: bool, auto_payout_other_momo: bool, sandbox: bool}
      */
     public static function junipaySettings(): array
     {
@@ -1080,12 +1080,24 @@ class PlatformSettings
 
         return [
             'collections_enabled' => (bool) ($decoded['collections_enabled'] ?? true),
+            'rmb_collections_enabled' => (bool) ($decoded['rmb_collections_enabled'] ?? false),
             'payouts_enabled' => (bool) ($decoded['payouts_enabled'] ?? true),
             'auto_payout' => (bool) ($decoded['auto_payout'] ?? false),
             'auto_payout_bank' => (bool) ($decoded['auto_payout_bank'] ?? true),
             'auto_payout_other_momo' => (bool) ($decoded['auto_payout_other_momo'] ?? true),
             'sandbox' => (bool) ($decoded['sandbox'] ?? config('services.junipay.sandbox', false)),
         ];
+    }
+
+    /** Junipay MoMo add-money for the RMB wallet (same keys as CityUnlock; no RMB withdrawal). */
+    public static function junipayRmbCollectionsAvailable(): bool
+    {
+        $settings = static::junipaySettings();
+
+        return $settings['collections_enabled']
+            && $settings['rmb_collections_enabled']
+            && static::resolvedJunipayClientId() !== ''
+            && static::resolvedJunipayPrivateKey() !== '';
     }
 
     /**
@@ -1114,7 +1126,7 @@ class PlatformSettings
     }
 
     /**
-     * @param  array{collections_enabled?: bool, payouts_enabled?: bool, auto_payout?: bool, auto_payout_bank?: bool, auto_payout_other_momo?: bool, sandbox?: bool}  $data
+     * @param  array{collections_enabled?: bool, rmb_collections_enabled?: bool, payouts_enabled?: bool, auto_payout?: bool, auto_payout_bank?: bool, auto_payout_other_momo?: bool, sandbox?: bool}  $data
      */
     public static function saveJunipaySettings(array $data): void
     {
@@ -1122,6 +1134,7 @@ class PlatformSettings
 
         static::set(self::JUNIPAY_SETTINGS_KEY, [
             'collections_enabled' => self::junipayFlag($data, 'collections_enabled', $current['collections_enabled']),
+            'rmb_collections_enabled' => self::junipayFlag($data, 'rmb_collections_enabled', $current['rmb_collections_enabled']),
             'payouts_enabled' => self::junipayFlag($data, 'payouts_enabled', $current['payouts_enabled']),
             'auto_payout' => self::junipayFlag($data, 'auto_payout', $current['auto_payout']),
             'auto_payout_bank' => self::junipayFlag($data, 'auto_payout_bank', $current['auto_payout_bank']),
@@ -1199,12 +1212,14 @@ class PlatformSettings
             'source' => $stored['client_id'] !== '' || $stored['private_key'] !== '' ? 'admin' : ($configured ? 'env' : 'none'),
             'configured' => $configured,
             'collections_enabled' => $settings['collections_enabled'],
+            'rmb_collections_enabled' => $settings['rmb_collections_enabled'],
             'payouts_enabled' => $settings['payouts_enabled'],
             'auto_payout' => $settings['auto_payout'],
             'auto_payout_bank' => $settings['auto_payout_bank'],
             'auto_payout_other_momo' => $settings['auto_payout_other_momo'],
             'sandbox' => $settings['sandbox'],
             'collections_available' => $configured && $settings['collections_enabled'],
+            'rmb_collections_available' => $configured && $settings['collections_enabled'] && $settings['rmb_collections_enabled'],
             'payouts_available' => $configured && $settings['payouts_enabled'],
             'client_id' => $clientId,
             'admin_private_key_set' => $stored['private_key'] !== '',

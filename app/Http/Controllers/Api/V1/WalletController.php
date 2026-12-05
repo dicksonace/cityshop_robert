@@ -660,7 +660,26 @@ class WalletController extends Controller
             'amount' => ['required', 'numeric', 'min:5', 'max:50000'],
             'method' => ['required', 'in:momo,card'],
             'gsm' => ['sometimes', 'boolean'],
+            'wallet_currency' => ['sometimes', 'in:GHS,RMB,ghs,rmb'],
         ]);
+
+        $walletCurrency = strtoupper((string) ($validated['wallet_currency'] ?? 'GHS'));
+        $isRmb = $walletCurrency === 'RMB';
+
+        if ($isRmb) {
+            if ($gateway->name() !== 'junipay') {
+                return response()->json(['message' => 'RMB wallet add money is Junipay Mobile Money only.'], 422);
+            }
+            if (! PlatformSettings::junipayRmbCollectionsAvailable()) {
+                return response()->json(['message' => 'RMB wallet Junipay add money is turned off.'], 503);
+            }
+            if (! $user->canUseRmbWallet()) {
+                return response()->json(['message' => 'China / RMB is not available for this account.'], 403);
+            }
+            if ($validated['method'] !== 'momo') {
+                return response()->json(['message' => 'RMB wallet add money supports Mobile Money only.'], 422);
+            }
+        }
 
         if (! $request->boolean('gsm') && ($denied = KycService::denyStoreFundsResponse($user))) {
             return $denied;
@@ -671,15 +690,28 @@ class WalletController extends Controller
         }
 
         $callbackUrl = url('/api/v1/flutterwave/mobile-return');
+        $extraMeta = ['source' => 'mobile_app'];
+        $rmbCredit = null;
 
         try {
+            if ($isRmb) {
+                $quote = WalletService::convertQuote('ghs_to_rmb', (float) $validated['amount']);
+                $rmbCredit = (float) $quote['amount_rmb'];
+                $extraMeta = array_merge($extraMeta, [
+                    'wallet_currency' => 'RMB',
+                    'rmb_credit' => $rmbCredit,
+                    'ghs_per_rmb' => $quote['rate'],
+                    'purpose' => 'rmb_wallet_topup',
+                ]);
+            }
+
             $data = $gateway->initializeWalletTopUp(
                 $user,
                 (float) $validated['amount'],
                 $validated['method'],
                 $callbackUrl,
                 null,
-                ['source' => 'mobile_app'],
+                $extraMeta,
             );
 
             return response()->json([
@@ -687,9 +719,11 @@ class WalletController extends Controller
                 'reference' => $data['reference'],
                 'callback_url' => $callbackUrl,
                 'amount' => $data['credit'],
+                'rmb_credit' => $rmbCredit,
                 'fee' => $data['fee'],
                 'charge' => $data['charge'],
-                'currency' => 'GHS',
+                'currency' => $isRmb ? 'RMB' : 'GHS',
+                'wallet_currency' => $walletCurrency,
                 'gateway' => $gateway->name(),
             ]);
         } catch (\Throwable $e) {
@@ -743,18 +777,33 @@ class WalletController extends Controller
             }
 
             $method = (string) ($metadata['method'] ?? 'momo');
-            $credited = WalletService::creditFromVerifiedTopUp($user->id, $credit, $reference, $method);
+            $walletCurrency = strtoupper((string) ($metadata['wallet_currency'] ?? 'GHS'));
+            $isRmb = $walletCurrency === 'RMB';
+            $rmbCredit = isset($metadata['rmb_credit']) ? (float) $metadata['rmb_credit'] : 0;
+
+            if ($isRmb) {
+                if ($rmbCredit <= 0) {
+                    return response()->json(['message' => 'Invalid RMB credit amount.'], 422);
+                }
+                $credited = WalletService::creditRmbFromVerifiedTopUp($user->id, $rmbCredit, $reference, $method);
+            } else {
+                $credited = WalletService::creditFromVerifiedTopUp($user->id, $credit, $reference, $method);
+            }
             $wallet = WalletService::ensure($user);
 
             return response()->json([
                 'message' => $credited
-                    ? 'GH₵'.number_format($credit, 2).' credited to your wallet.'
+                    ? ($isRmb
+                        ? '¥'.number_format($rmbCredit, 2).' credited to your RMB wallet.'
+                        : 'GH₵'.number_format($credit, 2).' credited to your wallet.')
                     : 'Payment already credited.',
-                'amount' => $credit,
+                'amount' => $isRmb ? $rmbCredit : $credit,
                 'reference' => $reference,
                 'already_credited' => ! $credited,
+                'wallet_currency' => $walletCurrency,
                 'wallet' => [
                     'available_balance' => (float) $wallet->available_balance,
+                    'rmb_balance' => (float) $wallet->rmb_balance,
                     'pending_balance' => (float) $wallet->pending_balance,
                     'total_earnings' => (float) $wallet->total_earnings,
                     'withdrawn_amount' => (float) $wallet->withdrawn_amount,
