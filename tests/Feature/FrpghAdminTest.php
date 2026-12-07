@@ -200,4 +200,27 @@ class FrpghAdminTest extends TestCase
             && $r['sms_admin_on_order'] === '1'
             && $r['sms_admin_on_funding'] === '0');
     }
+
+    public function test_payments_command_switches_methods_on_frpgh(): void
+    {
+        Http::fake(['frpgh.test/*' => function (Request $r) {
+            return $r->method() === 'GET'
+                ? Http::response(['success' => true, 'message' => 'OK', 'data' => [
+                    'settings' => ['paystack_enabled' => '1', 'manual_enabled' => '1', 'sms_provider' => 'off'],
+                    'secrets_set' => ['paystack_secret_key' => true],
+                    'methods_live' => ['paystack' => true, 'manual' => true],
+                    'encryption_ready' => true,
+                ]])
+                : Http::response(['success' => true, 'message' => 'Settings saved.', 'data' => []]);
+        }]);
+
+        $this->artisan('frpgh:payments', ['--on' => 'paystack,manual', '--off' => 'junipay'])
+            ->expectsOutputToContain('Settings saved.')
+            ->assertSuccessful();
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST'
+            && $r['paystack_enabled'] === '1' && $r['manual_enabled'] === '1' && $r['junipay_enabled'] === '0');
+
+        $this->artisan('frpgh:payments', ['--on' => 'bitcoin'])->assertFailed();
+    }
 }
