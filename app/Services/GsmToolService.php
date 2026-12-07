@@ -73,6 +73,7 @@ class GsmToolService
             'currency' => $service->currency ?: 'GHS',
             'sort_order' => (int) $service->sort_order,
             'active' => (bool) $service->active,
+            'show_on_frpgh' => (bool) $service->show_on_frpgh,
             'fields' => $service->activeFields->map(fn (GsmServiceField $field) => $this->fieldPayload($field))->values()->all(),
         ];
     }

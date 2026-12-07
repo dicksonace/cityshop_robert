@@ -1,0 +1,223 @@
+import { Link, router, useForm } from '@inertiajs/react';
+
+import { Card, Chip, Empty, FrpghShell, ghs, when } from '@/components/admin/frpgh-ui';
+
+type User = {
+    id: number;
+    name: string;
+    email: string;
+    phone: string | null;
+    balance_ghs: string;
+    status: string;
+    created_at: string;
+    last_login_at: string | null;
+};
+type Tx = {
+    id: number;
+    direction: string;
+    source: string;
+    amount_ghs: string;
+    balance_after: string | null;
+    reference: string;
+    status: string;
+    description: string | null;
+    created_at: string;
+};
+type Order = { id: number; reference: string; service_name: string; total_ghs: string; status: string; created_at: string };
+
+export default function FrpghUser({
+    user,
+    totals,
+    transactions = [],
+    orders = [],
+    error,
+}: {
+    user?: User;
+    totals?: { orders: number; spent: string };
+    transactions?: Tx[];
+    orders?: Order[];
+    error: string | null;
+}) {
+    const adjust = useForm({ direction: 'credit', amount: '', note: '' });
+
+    if (!user) {
+        return (
+            <FrpghShell title="Customer" active="frpgh-users" error={error ?? 'Customer not found.'}>
+                <span />
+            </FrpghShell>
+        );
+    }
+
+    const blocked = user.status === 'blocked';
+
+    return (
+        <FrpghShell
+            title={user.name}
+            active="frpgh-users"
+            subtitle={`${user.email}${user.phone ? ' · ' + user.phone : ''}`}
+            error={error}
+            actions={
+                <div className="flex items-center gap-3">
+                    <Chip value={user.status} />
+                    <button
+                        onClick={() => {
+                            if (confirm(blocked ? 'Activate this customer?' : 'Block this customer? They will not be able to sign in.')) {
+                                router.post(
+                                    route('admin.frpgh.users.status', user.id),
+                                    { status: blocked ? 'active' : 'blocked' },
+                                    { preserveScroll: true },
+                                );
+                            }
+                        }}
+                        className={`rounded-xl px-3 py-1.5 text-sm font-bold ${blocked ? 'bg-emerald-600 text-white' : 'bg-white text-red-600 ring-1 ring-red-200'}`}
+                    >
+                        {blocked ? 'Activate' : 'Block'}
+                    </button>
+                </div>
+            }
+        >
+            <div className="grid gap-3 sm:grid-cols-4">
+                {[
+                    ['Wallet balance', ghs(user.balance_ghs)],
+                    ['Orders', totals?.orders ?? 0],
+                    ['Spent', ghs(totals?.spent)],
+                    ['Last login', when(user.last_login_at)],
+                ].map(([k, v]) => (
+                    <Card key={k as string} className="p-4">
+                        <p className="text-xs font-bold tracking-wide text-gray-400 uppercase">{k}</p>
+                        <p className="mt-1 text-xl font-bold text-gray-900">{v}</p>
+                    </Card>
+                ))}
+            </div>
+
+            <div className="grid gap-4 lg:grid-cols-[1fr_1.3fr]">
+                <div className="space-y-4">
+                    <Card className="p-5">
+                        <h2 className="font-bold text-gray-900">Adjust balance</h2>
+                        <p className="text-sm text-gray-500">Recorded in the ledger with your name and the note.</p>
+                        <form
+                            className="mt-3 space-y-3"
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                if (
+                                    !confirm(
+                                        `${adjust.data.direction === 'credit' ? 'Credit' : 'Debit'} ${ghs(adjust.data.amount)} ${adjust.data.direction === 'credit' ? 'to' : 'from'} ${user.name}?`,
+                                    )
+                                )
+                                    return;
+                                adjust.post(route('admin.frpgh.users.adjust', user.id), { preserveScroll: true, onSuccess: () => adjust.reset() });
+                            }}
+                        >
+                            <div className="flex gap-2">
+                                {(['credit', 'debit'] as const).map((d) => (
+                                    <button
+                                        key={d}
+                                        type="button"
+                                        onClick={() => adjust.setData('direction', d)}
+                                        className={`flex-1 rounded-xl px-3 py-2 text-sm font-bold capitalize ${adjust.data.direction === d ? 'bg-slate-900 text-white' : 'bg-gray-100 text-gray-600'}`}
+                                    >
+                                        {d}
+                                    </button>
+                                ))}
+                            </div>
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0.01"
+                                required
+                                value={adjust.data.amount}
+                                onChange={(e) => adjust.setData('amount', e.target.value)}
+                                placeholder="Amount (GH₵)"
+                                className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"
+                            />
+                            <input
+                                required
+                                maxLength={200}
+                                value={adjust.data.note}
+                                onChange={(e) => adjust.setData('note', e.target.value)}
+                                placeholder="Reason (required)"
+                                className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"
+                            />
+                            {Object.values(adjust.errors).map((m) => (
+                                <p key={m} className="text-sm text-red-600">
+                                    {m}
+                                </p>
+                            ))}
+                            <button
+                                disabled={adjust.processing}
+                                className="w-full rounded-xl bg-sky-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+                            >
+                                Save adjustment
+                            </button>
+                        </form>
+                    </Card>
+
+                    <Card className="overflow-hidden">
+                        <h2 className="border-b border-gray-100 px-4 py-3 font-bold text-gray-900">Recent orders</h2>
+                        {orders.length === 0 ? (
+                            <Empty text="No orders yet." />
+                        ) : (
+                            <ul className="divide-y divide-gray-50">
+                                {orders.map((o) => (
+                                    <li key={o.id}>
+                                        <Link
+                                            href={route('admin.frpgh.orders.show', o.id)}
+                                            className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-gray-50"
+                                        >
+                                            <div className="min-w-0">
+                                                <p className="truncate text-sm font-semibold">{o.service_name}</p>
+                                                <p className="text-xs text-gray-500">
+                                                    {o.reference} · {when(o.created_at)}
+                                                </p>
+                                            </div>
+                                            <div className="text-right">
+                                                <p className="text-sm font-bold">{ghs(o.total_ghs)}</p>
+                                                <Chip value={o.status} />
+                                            </div>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </Card>
+                </div>
+
+                <Card className="overflow-hidden">
+                    <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+                        <h2 className="font-bold text-gray-900">Wallet ledger</h2>
+                        <Link href={route('admin.frpgh.payments', { user_id: user.id })} className="text-sm font-bold text-sky-600">
+                            Full history →
+                        </Link>
+                    </div>
+                    {transactions.length === 0 ? (
+                        <Empty text="No wallet movements yet." />
+                    ) : (
+                        <ul className="divide-y divide-gray-50">
+                            {transactions.map((t) => (
+                                <li key={t.id} className="flex items-start justify-between gap-3 px-4 py-2.5">
+                                    <div className="min-w-0">
+                                        <p className="truncate text-sm font-medium">{t.description ?? t.source}</p>
+                                        <p className="text-xs text-gray-500">
+                                            {t.reference} · {when(t.created_at)}
+                                        </p>
+                                    </div>
+                                    <div className="shrink-0 text-right">
+                                        <p className={`text-sm font-bold ${t.direction === 'credit' ? 'text-emerald-600' : 'text-gray-900'}`}>
+                                            {t.direction === 'credit' ? '+' : '−'}
+                                            {ghs(t.amount_ghs)}
+                                        </p>
+                                        {t.status === 'completed' ? (
+                                            <p className="text-xs text-gray-400">bal {ghs(t.balance_after)}</p>
+                                        ) : (
+                                            <Chip value={t.status} />
+                                        )}
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </Card>
+            </div>
+        </FrpghShell>
+    );
+}

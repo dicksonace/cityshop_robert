@@ -1,0 +1,160 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\UserRole;
+use App\Models\GsmService;
+use App\Models\User;
+use App\Services\FrpghCatalogSyncService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class FrpghAdminTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const SECRET = 'test-frpgh-admin-secret-0123456789abcdef';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config([
+            'services.frpgh.admin_url' => 'https://frpgh.test/api/admin/index.php',
+            'services.frpgh.admin_secret' => self::SECRET,
+            'services.frpgh.sync_url' => '',
+            'services.frpgh.sync_secret' => '',
+        ]);
+    }
+
+    private function service(string $name, array $attrs = []): GsmService
+    {
+        return GsmService::query()->create(array_merge([
+            'name' => $name,
+            'slug' => str($name)->slug().'-'.uniqid(),
+            'service_type' => 'imei',
+            'price_ghs' => 50,
+            'active' => true,
+        ], $attrs));
+    }
+
+    public function test_only_services_marked_for_frpgh_are_live_in_the_sync_payload(): void
+    {
+        $shown = $this->service('Samsung FRP', ['show_on_frpgh' => true]);
+        $hidden = $this->service('iPhone unlock');
+        $disabled = $this->service('Old tool', ['show_on_frpgh' => true, 'active' => false]);
+        $credit = $this->service('Credits', ['service_type' => 'credit', 'show_on_frpgh' => true]);
+
+        $payload = app(FrpghCatalogSyncService::class)->buildPayload();
+        $byId = collect($payload['services'])->keyBy('id');
+
+        $this->assertTrue($payload['full_snapshot']);
+        $this->assertTrue($byId[$shown->id]['active']);
+        $this->assertFalse($byId[$hidden->id]['active']);
+        $this->assertFalse($byId[$disabled->id]['active']);
+        $this->assertFalse($byId->has($credit->id), 'credit services are never sent');
+    }
+
+    public function test_admin_api_toggles_frpgh_visibility(): void
+    {
+        $a = $this->service('A');
+        $b = $this->service('B');
+        Sanctum::actingAs(User::factory()->create(['role' => UserRole::Admin]));
+
+        $this->postJson('/api/v1/admin/frpgh/catalog/visibility', ['ids' => [$a->id, $b->id], 'show' => true])
+            ->assertOk()
+            ->assertJsonPath('changed', 2);
+
+        $this->assertTrue($a->fresh()->show_on_frpgh);
+        $this->getJson('/api/v1/admin/frpgh/catalog')
+            ->assertOk()
+            ->assertJsonPath('counts.shown', 2);
+    }
+
+    public function test_requests_to_frpgh_are_hmac_signed_with_the_admin_name(): void
+    {
+        Http::fake(['frpgh.test/*' => Http::response(['success' => true, 'message' => 'Order completed.', 'data' => ['order' => ['id' => 7]]])]);
+        $admin = User::factory()->create(['role' => UserRole::Admin, 'name' => 'Kofi Admin']);
+        Sanctum::actingAs($admin);
+
+        $this->postJson('/api/v1/admin/frpgh/orders/7/complete', ['result' => 'CODE-123'])
+            ->assertOk()
+            ->assertJsonPath('message', 'Order completed.');
+
+        Http::assertSent(function (Request $request) {
+            $ts = $request->header('X-FRP-Timestamp')[0];
+            $expected = hash_hmac('sha256', $ts."\nPOST\n/orders/7/complete\n".$request->body(), self::SECRET);
+
+            return str_contains($request->url(), 'r=%2Forders%2F7%2Fcomplete')
+                && $request->header('X-FRP-Signature')[0] === $expected
+                && str_contains($request->header('X-FRP-Admin')[0], 'Kofi Admin')
+                && $request['result'] === 'CODE-123';
+        });
+    }
+
+    public function test_frpgh_errors_are_passed_back_without_logging_the_admin_out(): void
+    {
+        Http::fake(['frpgh.test/*' => Http::response(['success' => false, 'message' => 'Invalid signature.'], 401)]);
+        Sanctum::actingAs(User::factory()->create(['role' => UserRole::Admin]));
+
+        // 401 from frpgh.net is a server config problem; the app must not treat it as an expired session.
+        $this->getJson('/api/v1/admin/frpgh/orders')->assertStatus(502)->assertJsonPath('message', 'Invalid signature.');
+    }
+
+    public function test_validation_happens_before_anything_is_sent(): void
+    {
+        Http::fake();
+        Sanctum::actingAs(User::factory()->create(['role' => UserRole::Admin]));
+
+        $this->postJson('/api/v1/admin/frpgh/users/3/adjust', ['direction' => 'steal', 'amount' => -5])->assertUnprocessable();
+        $this->postJson('/api/v1/admin/frpgh/orders/3/reject', [])->assertUnprocessable();
+        Http::assertNothingSent();
+    }
+
+    public function test_non_admins_cannot_reach_frpgh_admin(): void
+    {
+        Sanctum::actingAs(User::factory()->create(['role' => UserRole::Buyer]));
+        $this->getJson('/api/v1/admin/frpgh/stats')->assertForbidden();
+
+        $this->actingAs(User::factory()->create(['role' => UserRole::Buyer]));
+        $this->get('/admin24/frpgh')->assertForbidden();
+    }
+
+    public function test_web_admin_pages_render_when_frpgh_is_unreachable(): void
+    {
+        Http::fake(['frpgh.test/*' => fn () => throw new ConnectionException('down')]);
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
+
+        foreach (['/admin24/frpgh', '/admin24/frpgh/orders', '/admin24/frpgh/users', '/admin24/frpgh/funding', '/admin24/frpgh/payments', '/admin24/frpgh/settings', '/admin24/frpgh/catalog'] as $url) {
+            $this->get($url)->assertOk();
+        }
+    }
+
+    public function test_frpgh_can_pull_the_catalog_with_a_valid_signature_only(): void
+    {
+        config(['services.frpgh.sync_secret' => 'pull-secret-0123456789abcdef']);
+        $this->service('Samsung FRP', ['show_on_frpgh' => true, 'image' => 'https://cdn.test/frp.png']);
+
+        $this->getJson('/api/v1/frpgh/catalog')->assertUnauthorized();
+        $ts = (string) time();
+        $this->getJson('/api/v1/frpgh/catalog', ['X-FRP-Timestamp' => $ts, 'X-FRP-Signature' => 'bad'])->assertUnauthorized();
+        $old = (string) (time() - 600);
+        $this->getJson('/api/v1/frpgh/catalog', ['X-FRP-Timestamp' => $old, 'X-FRP-Signature' => hash_hmac('sha256', $old."\nGET\n/frpgh/catalog\n", 'pull-secret-0123456789abcdef')])->assertUnauthorized();
+
+        $this->getJson('/api/v1/frpgh/catalog', [
+            'X-FRP-Timestamp' => $ts,
+            'X-FRP-Signature' => hash_hmac('sha256', $ts."\nGET\n/frpgh/catalog\n", 'pull-secret-0123456789abcdef'),
+        ])->assertOk()
+            ->assertJsonPath('full_snapshot', true)
+            ->assertJsonPath('services.0.image_url', 'https://cdn.test/frp.png')
+            ->assertJsonPath('services.0.active', true);
+    }
+
+    public function test_catalog_pull_is_off_without_a_secret(): void
+    {
+        $this->getJson('/api/v1/frpgh/catalog')->assertNotFound();
+    }
+}

@@ -1,13 +1,4 @@
-import {
-    LayoutDashboard,
-    MessageSquare,
-    Package,
-    ShoppingCart,
-    Smartphone,
-    Store,
-    Users,
-    Wallet,
-} from 'lucide-react';
+import { Globe, LayoutDashboard, MessageSquare, Package, ShoppingCart, Smartphone, Store, Users, Wallet } from 'lucide-react';
 
 import { PanelNavGroup } from '@/lib/panel-nav-types';
 
@@ -53,7 +44,14 @@ export type AdminNavKey =
     | 'seller-reports'
     | 'content-reports'
     | 'announcements'
-    | 'buyer-announcements';
+    | 'buyer-announcements'
+    | 'frpgh'
+    | 'frpgh-users'
+    | 'frpgh-funding'
+    | 'frpgh-orders'
+    | 'frpgh-payments'
+    | 'frpgh-catalog'
+    | 'frpgh-settings';
 
 const sectionMap: Record<AdminNavKey, string> = {
     dashboard: 'dashboard',
@@ -98,6 +96,13 @@ const sectionMap: Record<AdminNavKey, string> = {
     'content-reports': 'support',
     announcements: 'support',
     'buyer-announcements': 'support',
+    frpgh: 'frpgh',
+    'frpgh-users': 'frpgh',
+    'frpgh-funding': 'frpgh',
+    'frpgh-orders': 'frpgh',
+    'frpgh-payments': 'frpgh',
+    'frpgh-catalog': 'frpgh',
+    'frpgh-settings': 'frpgh',
 };
 
 export function adminNavSection(active: AdminNavKey): string {
@@ -123,7 +128,13 @@ export function adminNavGroups(active: AdminNavKey): PanelNavGroup[] {
             items: [
                 { key: 'stores', label: 'Store Oversight', href: route('admin.stores.index') },
                 { key: 'sellers-all', label: 'All Sellers', href: route('admin.sellers.index', { status: 'all' }) },
-                { key: 'sellers-pending', label: 'Pending Approval', href: route('admin.sellers.index', { status: 'pending' }), badgeKey: 'pending_sellers', defaultOnPath: true },
+                {
+                    key: 'sellers-pending',
+                    label: 'Pending Approval',
+                    href: route('admin.sellers.index', { status: 'pending' }),
+                    badgeKey: 'pending_sellers',
+                    defaultOnPath: true,
+                },
                 { key: 'sellers-approved', label: 'Verified Sellers', href: route('admin.sellers.index', { status: 'approved' }) },
                 { key: 'sellers-rejected', label: 'Rejected', href: route('admin.sellers.index', { status: 'rejected' }) },
                 { key: 'invites', label: 'Registration Invites', href: route('admin.seller-invites.index') },
@@ -193,7 +204,28 @@ export function adminNavGroups(active: AdminNavKey): PanelNavGroup[] {
                 { key: 'gsm-tools-server', label: 'Server Service', href: route('admin.gsm-tools.services', { type: 'server' }) },
                 { key: 'gsm-tools-remote', label: 'Remote Service', href: route('admin.gsm-tools.services', { type: 'remote' }) },
                 { key: 'gsm-tools-file', label: 'File Service', href: route('admin.gsm-tools.services', { type: 'file' }) },
-                { key: 'gsm-tools', label: 'All GSM orders', href: route('admin.gsm-tools.index'), badgeKey: 'pending_gsm_tools', defaultOnPath: true },
+                {
+                    key: 'gsm-tools',
+                    label: 'All GSM orders',
+                    href: route('admin.gsm-tools.index'),
+                    badgeKey: 'pending_gsm_tools',
+                    defaultOnPath: true,
+                },
+            ],
+        },
+        {
+            key: 'frpgh',
+            label: 'FRPGH',
+            icon: Globe,
+            defaultOpen: section === 'frpgh',
+            items: [
+                { key: 'frpgh', label: 'Overview', href: route('admin.frpgh.index') },
+                { key: 'frpgh-orders', label: 'Orders', href: route('admin.frpgh.orders'), badgeKey: 'frpgh_pending_orders' },
+                { key: 'frpgh-funding', label: 'MoMo funding', href: route('admin.frpgh.funding'), badgeKey: 'frpgh_pending_funding' },
+                { key: 'frpgh-users', label: 'Customers', href: route('admin.frpgh.users') },
+                { key: 'frpgh-payments', label: 'Payments & ledger', href: route('admin.frpgh.payments') },
+                { key: 'frpgh-catalog', label: 'Services on FRPGH', href: route('admin.frpgh.catalog') },
+                { key: 'frpgh-settings', label: 'Payments & SMS settings', href: route('admin.frpgh.settings') },
             ],
         },
         {
@@ -202,15 +234,48 @@ export function adminNavGroups(active: AdminNavKey): PanelNavGroup[] {
             icon: Wallet,
             defaultOpen: section === 'finance',
             items: [
-                { key: 'withdrawals-pending', label: 'Withdrawal Requests', href: route('admin.withdrawals.index', { status: 'pending' }), badgeKey: 'pending_withdrawals', defaultOnPath: true },
-                { key: 'withdrawals-sellers', label: 'Seller Payouts', href: route('admin.withdrawals.index', { status: 'pending', role: 'seller' }), badgeKey: 'pending_seller_withdrawals' },
-                { key: 'withdrawals-buyers', label: 'Buyer Withdrawals', href: route('admin.withdrawals.index', { status: 'pending', role: 'buyer' }) },
+                {
+                    key: 'withdrawals-pending',
+                    label: 'Withdrawal Requests',
+                    href: route('admin.withdrawals.index', { status: 'pending' }),
+                    badgeKey: 'pending_withdrawals',
+                    defaultOnPath: true,
+                },
+                {
+                    key: 'withdrawals-sellers',
+                    label: 'Seller Payouts',
+                    href: route('admin.withdrawals.index', { status: 'pending', role: 'seller' }),
+                    badgeKey: 'pending_seller_withdrawals',
+                },
+                {
+                    key: 'withdrawals-buyers',
+                    label: 'Buyer Withdrawals',
+                    href: route('admin.withdrawals.index', { status: 'pending', role: 'buyer' }),
+                },
                 { key: 'withdrawals-all', label: 'All Withdrawals', href: route('admin.withdrawals.index', { status: 'all' }) },
                 { key: 'withdrawal-fees', label: 'Withdrawal Fees', href: route('admin.withdrawal-fees.settings') },
                 { key: 'paystack-fees', label: 'Paystack / Flutterwave / Korapay', href: route('admin.paystack-fees.settings') },
-                { key: 'manual-top-ups', label: 'Manual Top-ups', href: route('admin.manual-top-ups.index'), badgeKey: 'pending_manual_top_ups', defaultOnPath: true },
-                { key: 'pending-funds', label: 'Pending Funds', href: route('admin.pending-funds.index'), badgeKey: 'pending_fund_releases', defaultOnPath: true },
-                { key: 'china-transfers', label: 'China Transfer', href: route('admin.china-transfers.index'), badgeKey: 'pending_china_transfers', defaultOnPath: true },
+                {
+                    key: 'manual-top-ups',
+                    label: 'Manual Top-ups',
+                    href: route('admin.manual-top-ups.index'),
+                    badgeKey: 'pending_manual_top_ups',
+                    defaultOnPath: true,
+                },
+                {
+                    key: 'pending-funds',
+                    label: 'Pending Funds',
+                    href: route('admin.pending-funds.index'),
+                    badgeKey: 'pending_fund_releases',
+                    defaultOnPath: true,
+                },
+                {
+                    key: 'china-transfers',
+                    label: 'China Transfer',
+                    href: route('admin.china-transfers.index'),
+                    badgeKey: 'pending_china_transfers',
+                    defaultOnPath: true,
+                },
                 { key: 'china-transfer-settings', label: 'China Transfer Settings', href: route('admin.china-transfer.settings') },
                 { key: 'rmb-conversions', label: 'RMB Conversions', href: route('admin.rmb-ops.conversions') },
                 { key: 'rmb-reconciliation', label: 'RMB Reconciliation', href: route('admin.rmb-ops.reconciliation') },
@@ -229,7 +294,13 @@ export function adminNavGroups(active: AdminNavKey): PanelNavGroup[] {
             icon: MessageSquare,
             defaultOpen: section === 'support',
             items: [
-                { key: 'disputes-open', label: 'Refund requests', href: route('admin.disputes.index', { status: 'open' }), badgeKey: 'open_disputes', defaultOnPath: true },
+                {
+                    key: 'disputes-open',
+                    label: 'Refund requests',
+                    href: route('admin.disputes.index', { status: 'open' }),
+                    badgeKey: 'open_disputes',
+                    defaultOnPath: true,
+                },
                 { key: 'disputes-all', label: 'All refund requests', href: route('admin.disputes.index', { status: 'all' }) },
                 { key: 'chats', label: 'Chat', href: route('admin.chats.index') },
                 { key: 'announcements', label: 'Message Sellers', href: route('admin.announcements.index') },

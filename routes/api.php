@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryControl
 use App\Http\Controllers\Api\V1\Admin\ChatController as AdminChatController;
 use App\Http\Controllers\Api\V1\Admin\ChinaTransferController as AdminChinaTransferController;
 use App\Http\Controllers\Api\V1\Admin\GsmToolController as AdminGsmToolController;
+use App\Http\Controllers\Api\V1\Admin\FrpghController as AdminFrpghController;
 use App\Http\Controllers\Api\V1\Admin\ContactMessageController as AdminContactMessageController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\V1\Admin\DisputeController as AdminDisputeController;
@@ -104,6 +105,9 @@ Route::prefix('v1')->group(function () {
     // Gateway in-app WebView return (no auth — app detects URL then calls verify)
     Route::get('/paystack/mobile-return', [CheckoutController::class, 'paystackMobileReturn']);
     Route::get('/flutterwave/mobile-return', [CheckoutController::class, 'flutterwaveMobileReturn']);
+
+    // FRPGH (frpgh.net) pulls the GSM catalog — HMAC signed with FRPGH_SYNC_SECRET.
+    Route::get('/frpgh/catalog', [\App\Http\Controllers\Api\V1\FrpghCatalogController::class, 'show'])->middleware('throttle:30,1');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::match(['get', 'post'], '/broadcasting/auth', [BroadcastController::class, 'authenticate']);
@@ -361,6 +365,29 @@ Route::prefix('v1')->group(function () {
             Route::post('/gsm-tools/{gsmOrder}/complete', [AdminGsmToolController::class, 'complete']);
             Route::post('/gsm-tools/{gsmOrder}/fail', [AdminGsmToolController::class, 'fail']);
             Route::post('/gsm-tools/{gsmOrder}/cancel', [AdminGsmToolController::class, 'cancel']);
+
+            // FRPGH (frpgh.net) admin — proxied to its signed admin API.
+            Route::prefix('frpgh')->controller(AdminFrpghController::class)->group(function () {
+                Route::get('/stats', 'stats');
+                Route::get('/users', 'users');
+                Route::get('/users/{id}', 'user')->whereNumber('id');
+                Route::post('/users/{id}/status', 'userStatus')->whereNumber('id');
+                Route::post('/users/{id}/adjust', 'userAdjust')->whereNumber('id');
+                Route::get('/funding', 'funding');
+                Route::post('/funding/{id}/{action}', 'fundingAction')->whereNumber('id')->whereIn('action', ['approve', 'reject']);
+                Route::get('/orders', 'orders');
+                Route::get('/orders/{id}', 'order')->whereNumber('id');
+                Route::post('/orders/{id}/{action}', 'orderAction')->whereNumber('id')->whereIn('action', ['processing', 'complete', 'reject']);
+                Route::get('/payments', 'payments');
+                Route::post('/payments/{id}/recheck', 'recheck')->whereNumber('id');
+                Route::get('/catalog', 'catalog');
+                Route::post('/catalog/visibility', 'catalogVisibility');
+                Route::post('/catalog/sync', 'catalogSync');
+                Route::get('/settings', 'settings');
+                Route::post('/settings', 'settingsUpdate');
+                Route::post('/settings/import', 'settingsImport');
+                Route::post('/settings/test/{what}', 'settingsTest')->whereIn('what', ['sms', 'junipay']);
+            });
 
             Route::get('/sell-rmb', [AdminSellRmbController::class, 'index']);
             Route::get('/sell-rmb/settings', [AdminSellRmbController::class, 'settings']);

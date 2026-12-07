@@ -72,6 +72,7 @@ use App\Http\Controllers\Admin\ChinaTransferSettingsController as AdminChinaTran
 use App\Http\Controllers\Admin\SellRmbController as AdminSellRmbController;
 use App\Http\Controllers\Admin\SellRmbSettingsController as AdminSellRmbSettingsController;
 use App\Http\Controllers\Admin\GsmToolController as AdminGsmToolController;
+use App\Http\Controllers\Admin\FrpghController as AdminFrpghController;
 use App\Http\Controllers\Shop\WishlistController;
 use App\Http\Controllers\Shop\KycController;
 use App\Http\Controllers\Shop\QrPaymentController;
@@ -469,6 +470,29 @@ Route::prefix('admin24')->name('admin.')->middleware(['auth', 'role:admin'])->gr
     Route::post('/gsm-tools/{gsmOrder}/complete', [AdminGsmToolController::class, 'complete'])->name('gsm-tools.complete');
     Route::post('/gsm-tools/{gsmOrder}/fail', [AdminGsmToolController::class, 'fail'])->name('gsm-tools.fail');
     Route::post('/gsm-tools/{gsmOrder}/cancel', [AdminGsmToolController::class, 'cancel'])->name('gsm-tools.cancel');
+
+    // FRPGH (frpgh.net) — customers, wallets, orders and payments managed over its admin API.
+    Route::prefix('frpgh')->name('frpgh.')->controller(AdminFrpghController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/users', 'users')->name('users');
+        Route::get('/users/{id}', 'user')->whereNumber('id')->name('users.show');
+        Route::post('/users/{id}/status', 'userStatus')->whereNumber('id')->name('users.status');
+        Route::post('/users/{id}/adjust', 'userAdjust')->whereNumber('id')->name('users.adjust');
+        Route::get('/funding', 'funding')->name('funding');
+        Route::post('/funding/{id}/{action}', 'fundingAction')->whereNumber('id')->whereIn('action', ['approve', 'reject'])->name('funding.action');
+        Route::get('/orders', 'orders')->name('orders');
+        Route::get('/orders/{id}', 'order')->whereNumber('id')->name('orders.show');
+        Route::post('/orders/{id}/{action}', 'orderAction')->whereNumber('id')->whereIn('action', ['processing', 'complete', 'reject'])->name('orders.action');
+        Route::get('/payments', 'payments')->name('payments');
+        Route::post('/payments/{id}/recheck', 'recheck')->whereNumber('id')->name('payments.recheck');
+        Route::get('/catalog', 'catalog')->name('catalog');
+        Route::post('/catalog/visibility', 'catalogVisibility')->name('catalog.visibility');
+        Route::post('/catalog/sync', 'catalogSync')->name('catalog.sync');
+        Route::get('/settings', 'settings')->name('settings');
+        Route::post('/settings', 'settingsUpdate')->name('settings.update');
+        Route::post('/settings/import', 'settingsImport')->name('settings.import');
+        Route::post('/settings/test/{what}', 'settingsTest')->whereIn('what', ['sms', 'junipay'])->name('settings.test');
+    });
 
     Route::get('/sell-rmb', [AdminSellRmbController::class, 'index'])->name('sell-rmb.index');
     Route::get('/sell-rmb/{sellRmbTransfer}', [AdminSellRmbController::class, 'show'])->name('sell-rmb.show');

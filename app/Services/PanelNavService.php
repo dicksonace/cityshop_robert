@@ -7,8 +7,8 @@ use App\Enums\OrderStatus;
 use App\Enums\SellerReportStatus;
 use App\Enums\SellerStatus;
 use App\Enums\UserRole;
-use App\Enums\WithdrawalStatus;
 use App\Enums\WalletTopUpStatus;
+use App\Enums\WithdrawalStatus;
 use App\Models\ContactMessage;
 use App\Models\Dispute;
 use App\Models\OrderItem;
@@ -58,7 +58,7 @@ class PanelNavService
             'open_disputes' => Dispute::whereIn('status', [DisputeStatus::Open, DisputeStatus::UnderReview])->count(),
             'open_seller_reports' => SellerReport::whereIn('status', [SellerReportStatus::Open, SellerReportStatus::Reviewing])->count(),
             'unread_messages' => ContactMessage::where('is_read', false)->count(),
-        ];
+        ] + app(FrpghAdminClient::class)->badgeCounts();
     }
 
     /**

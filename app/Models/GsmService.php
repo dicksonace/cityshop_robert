@@ -28,6 +28,7 @@ class GsmService extends Model
         'currency',
         'sort_order',
         'active',
+        'show_on_frpgh',
     ];
 
     protected function casts(): array
@@ -36,6 +37,7 @@ class GsmService extends Model
             'service_type' => GsmServiceType::class,
             'price_ghs' => 'decimal:2',
             'active' => 'boolean',
+            'show_on_frpgh' => 'boolean',
             'allow_quantity' => 'boolean',
             'features' => 'array',
         ];

@@ -59,6 +59,15 @@ return [
         'momo_settle_minutes' => (int) env('JUNIPAY_MOMO_SETTLE_MINUTES', 10),
     ],
 
+    'frpgh' => [
+        'sync_url' => env('FRPGH_SYNC_URL'), // e.g. https://frpgh.net/api/sync-gsm.php
+        'sync_secret' => env('FRPGH_SYNC_SECRET'),
+        // Admin API on frpgh.net, called by the FRPGH section of this admin (web + admin app).
+        'admin_url' => env('FRPGH_ADMIN_URL'), // e.g. https://frpgh.net/api/admin/index.php
+        'admin_secret' => env('FRPGH_ADMIN_SECRET'), // same value as FRP_ADMIN_API_SECRET on frpgh.net (32+ chars)
+        'auto_sync' => (bool) env('FRPGH_AUTO_SYNC', true),
+    ],
+
     'korapay' => [
         'public_key' => env('KORAPAY_PUBLIC_KEY'),
         'secret_key' => env('KORAPAY_SECRET_KEY'),
