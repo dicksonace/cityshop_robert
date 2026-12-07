@@ -54,7 +54,7 @@ export default function FrpghCatalog({
         <FrpghShell
             title="Services on FRPGH"
             active="frpgh-catalog"
-            subtitle="Choose which GSM services customers can order on frpgh.net. Prices are the same as CityUnlock."
+            subtitle="Choose which GSM services customers can order on frpgh.com. Prices are the same as CityUnlock."
             actions={
                 <button
                     onClick={() => router.post(route('admin.frpgh.catalog.sync'), {}, { preserveScroll: true })}

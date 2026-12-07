@@ -12,8 +12,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * FRPGH (frpgh.net) admin section of the CityUnlock web panel.
- * Customers, wallets, orders and payment settings live on frpgh.net; we manage them over its signed admin API.
+ * FRPGH (frpgh.com) admin section of the CityUnlock web panel.
+ * Customers, wallets, orders and payment settings live on frpgh.com; we manage them over its signed admin API.
  */
 class FrpghController extends Controller
 {
@@ -133,7 +133,7 @@ class FrpghController extends Controller
         $v = $request->validate(['ids' => ['required', 'array', 'max:500'], 'ids.*' => ['integer'], 'show' => ['required', 'boolean']]);
         $n = $this->frpgh->setVisibility(array_map('intval', $v['ids']), (bool) $v['show']);
 
-        return back()->with('success', $n === 0 ? 'Nothing changed.' : ($v['show'] ? "$n service(s) now showing on FRPGH." : "$n service(s) hidden from FRPGH.").' Syncing to frpgh.net…');
+        return back()->with('success', $n === 0 ? 'Nothing changed.' : ($v['show'] ? "$n service(s) now showing on FRPGH." : "$n service(s) hidden from FRPGH.").' Syncing to frpgh.com…');
     }
 
     public function catalogSync(): RedirectResponse

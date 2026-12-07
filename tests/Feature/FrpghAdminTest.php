@@ -100,7 +100,7 @@ class FrpghAdminTest extends TestCase
         Http::fake(['frpgh.test/*' => Http::response(['success' => false, 'message' => 'Invalid signature.'], 401)]);
         Sanctum::actingAs(User::factory()->create(['role' => UserRole::Admin]));
 
-        // 401 from frpgh.net is a server config problem; the app must not treat it as an expired session.
+        // 401 from frpgh.com is a server config problem; the app must not treat it as an expired session.
         $this->getJson('/api/v1/admin/frpgh/orders')->assertStatus(502)->assertJsonPath('message', 'Invalid signature.');
     }
 

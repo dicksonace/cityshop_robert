@@ -106,7 +106,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/paystack/mobile-return', [CheckoutController::class, 'paystackMobileReturn']);
     Route::get('/flutterwave/mobile-return', [CheckoutController::class, 'flutterwaveMobileReturn']);
 
-    // FRPGH (frpgh.net) pulls the GSM catalog — HMAC signed with FRPGH_SYNC_SECRET.
+    // FRPGH (frpgh.com) pulls the GSM catalog — HMAC signed with FRPGH_SYNC_SECRET.
     Route::get('/frpgh/catalog', [\App\Http\Controllers\Api\V1\FrpghCatalogController::class, 'show'])->middleware('throttle:30,1');
 
     Route::middleware('auth:sanctum')->group(function () {
@@ -366,7 +366,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/gsm-tools/{gsmOrder}/fail', [AdminGsmToolController::class, 'fail']);
             Route::post('/gsm-tools/{gsmOrder}/cancel', [AdminGsmToolController::class, 'cancel']);
 
-            // FRPGH (frpgh.net) admin — proxied to its signed admin API.
+            // FRPGH (frpgh.com) admin — proxied to its signed admin API.
             Route::prefix('frpgh')->controller(AdminFrpghController::class)->group(function () {
                 Route::get('/stats', 'stats');
                 Route::get('/users', 'users');

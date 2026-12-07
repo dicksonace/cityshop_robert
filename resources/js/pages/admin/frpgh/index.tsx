@@ -50,7 +50,7 @@ export default function FrpghOverview({
     const methodNames: Record<string, string> = { junipay: 'Junipay MoMo', paystack: 'Paystack', flutterwave: 'Flutterwave', manual: 'Manual MoMo' };
 
     return (
-        <FrpghShell title="Overview" active="frpgh" subtitle="Customers, wallets and orders on frpgh.net, managed from here." error={error}>
+        <FrpghShell title="Overview" active="frpgh" subtitle="Customers, wallets and orders on frpgh.com, managed from here." error={error}>
             {connected ? (
                 <>
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

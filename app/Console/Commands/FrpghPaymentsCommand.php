@@ -7,7 +7,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
 
 /**
- * Manage frpgh.net payment methods and SMS from SSH (same as CityUnlock admin > FRPGH > Settings).
+ * Manage frpgh.com payment methods and SMS from SSH (same as CityUnlock admin > FRPGH > Settings).
  *
  *   php artisan frpgh:payments                                  # show status
  *   php artisan frpgh:payments --import-keys --on=junipay,paystack,manual --sms=txtconnect
@@ -26,7 +26,7 @@ class FrpghPaymentsCommand extends Command
         {--alert-phones= : Admin alert numbers, comma separated (empty string clears)}
         {--test-sms= : Send a test SMS from FRPGH to this number}';
 
-    protected $description = 'Turn FRPGH (frpgh.net) payment methods and SMS on or off, and show their status';
+    protected $description = 'Turn FRPGH (frpgh.com) payment methods and SMS on or off, and show their status';
 
     public function handle(FrpghAdminService $frpgh): int
     {
@@ -159,7 +159,7 @@ class FrpghPaymentsCommand extends Command
             ['Admin alert numbers', (string) (($s['admin_alert_phones'] ?? '') ?: 'none')],
         ]);
         if (empty($r['data']['encryption_ready'])) {
-            $this->warn('FRP_ENCRYPTION_KEY is not set on frpgh.net, so keys cannot be saved there.');
+            $this->warn('FRP_ENCRYPTION_KEY is not set on frpgh.com, so keys cannot be saved there.');
         }
 
         return true;

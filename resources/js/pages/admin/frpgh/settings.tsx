@@ -136,7 +136,7 @@ export default function FrpghSettings({
         <FrpghShell
             title="Payments & SMS settings"
             active="frpgh-settings"
-            subtitle="Choose which top-up methods FRPGH customers see. Secrets are stored encrypted on frpgh.net and never shown again."
+            subtitle="Choose which top-up methods FRPGH customers see. Secrets are stored encrypted on frpgh.com and never shown again."
             error={error}
             actions={
                 <button
@@ -156,7 +156,7 @@ export default function FrpghSettings({
         >
             {!encryption_ready ? (
                 <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-                    FRP_ENCRYPTION_KEY is not set on frpgh.net, so secret keys cannot be saved yet.
+                    FRP_ENCRYPTION_KEY is not set on frpgh.com, so secret keys cannot be saved yet.
                 </div>
             ) : null}
 

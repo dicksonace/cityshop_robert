@@ -26,7 +26,7 @@ export default function FrpghOrders({
     error: string | null;
 }) {
     return (
-        <FrpghShell title="Orders" active="frpgh-orders" subtitle="Process, complete or refund GSM orders placed on frpgh.net." error={error}>
+        <FrpghShell title="Orders" active="frpgh-orders" subtitle="Process, complete or refund GSM orders placed on frpgh.com." error={error}>
             <Filters
                 routeName="admin.frpgh.orders"
                 filters={filters}

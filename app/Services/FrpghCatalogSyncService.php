@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Push the GSM catalog + slides to the frpgh.net mirror.
+ * Push the GSM catalog + slides to the frpgh.com mirror.
  *
  * Only services the admin marked "show_on_frpgh" (and that are active) go live there; everything
  * else is sent as inactive, and the payload is a full snapshot so deleted rows are switched off too.

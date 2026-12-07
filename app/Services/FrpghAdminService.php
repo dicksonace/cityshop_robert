@@ -7,7 +7,7 @@ use App\Models\GsmService;
 
 /**
  * Shared logic for the FRPGH admin section (web panel + admin app API).
- * Remote data (customers, wallets, orders, payment settings) lives on frpgh.net and is reached
+ * Remote data (customers, wallets, orders, payment settings) lives on frpgh.com and is reached
  * through FrpghAdminClient; the catalog selection lives here in CityUnlock.
  */
 class FrpghAdminService
@@ -22,7 +22,7 @@ class FrpghAdminService
         return $this->client;
     }
 
-    /** Validation rules for actions forwarded to frpgh.net. */
+    /** Validation rules for actions forwarded to frpgh.com. */
     public static function rules(string $action): array
     {
         return match ($action) {
@@ -197,7 +197,7 @@ class FrpghAdminService
     {
         $r = $this->sync->push();
 
-        return ['ok' => (bool) $r['ok'], 'message' => $r['ok'] ? 'Catalog pushed to frpgh.net. '.$this->countsText($r['counts'] ?? []) : 'Sync failed: '.$r['message']];
+        return ['ok' => (bool) $r['ok'], 'message' => $r['ok'] ? 'Catalog pushed to frpgh.com. '.$this->countsText($r['counts'] ?? []) : 'Sync failed: '.$r['message']];
     }
 
     private function countsText(array $counts): string
@@ -207,7 +207,7 @@ class FrpghAdminService
 
     /**
      * Payment screenshot for a manual funding request: ['mime' => ..., 'data' => base64] or null.
-     * Only image types are accepted back from frpgh.net.
+     * Only image types are accepted back from frpgh.com.
      */
     public function fundingProof(int $id): ?array
     {

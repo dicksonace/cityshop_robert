@@ -60,11 +60,11 @@ return [
     ],
 
     'frpgh' => [
-        'sync_url' => env('FRPGH_SYNC_URL'), // e.g. https://frpgh.net/api/sync-gsm.php
+        'sync_url' => env('FRPGH_SYNC_URL'), // e.g. https://frpgh.com/api/sync-gsm.php
         'sync_secret' => env('FRPGH_SYNC_SECRET'),
-        // Admin API on frpgh.net, called by the FRPGH section of this admin (web + admin app).
-        'admin_url' => env('FRPGH_ADMIN_URL'), // e.g. https://frpgh.net/api/admin/index.php
-        'admin_secret' => env('FRPGH_ADMIN_SECRET'), // same value as FRP_ADMIN_API_SECRET on frpgh.net (32+ chars)
+        // Admin API on frpgh.com, called by the FRPGH section of this admin (web + admin app).
+        'admin_url' => env('FRPGH_ADMIN_URL'), // e.g. https://frpgh.com/api/admin/index.php
+        'admin_secret' => env('FRPGH_ADMIN_SECRET'), // same value as FRP_ADMIN_API_SECRET on frpgh.com (32+ chars)
         'auto_sync' => (bool) env('FRPGH_AUTO_SYNC', true),
     ],
 

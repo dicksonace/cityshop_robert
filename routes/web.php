@@ -471,7 +471,7 @@ Route::prefix('admin24')->name('admin.')->middleware(['auth', 'role:admin'])->gr
     Route::post('/gsm-tools/{gsmOrder}/fail', [AdminGsmToolController::class, 'fail'])->name('gsm-tools.fail');
     Route::post('/gsm-tools/{gsmOrder}/cancel', [AdminGsmToolController::class, 'cancel'])->name('gsm-tools.cancel');
 
-    // FRPGH (frpgh.net) — customers, wallets, orders and payments managed over its admin API.
+    // FRPGH (frpgh.com) — customers, wallets, orders and payments managed over its admin API.
     Route::prefix('frpgh')->name('frpgh.')->controller(AdminFrpghController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/users', 'users')->name('users');

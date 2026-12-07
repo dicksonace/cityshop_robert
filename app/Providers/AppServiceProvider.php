@@ -32,7 +32,7 @@ class AppServiceProvider extends ServiceProvider
     {
         ProductImage::observe(ProductImageObserver::class);
 
-        // Keep the frpgh.net mirror in step with GSM catalog edits (one push per request, after the response).
+        // Keep the frpgh.com mirror in step with GSM catalog edits (one push per request, after the response).
         foreach ([GsmService::class, GsmServiceGroup::class, GsmServiceField::class, PlaceOrderSlide::class] as $model) {
             $model::saved(fn () => FrpghCatalogSyncService::queuePush());
             $model::deleted(fn () => FrpghCatalogSyncService::queuePush());

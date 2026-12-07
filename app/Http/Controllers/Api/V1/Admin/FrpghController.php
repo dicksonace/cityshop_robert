@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 /**
  * FRPGH section for the admin app: same operations as the web panel, as JSON.
  * List endpoints return { data: [...], meta: {...} }; actions return { message, ... }.
- * Errors from frpgh.net come back with its HTTP status and { message }.
+ * Errors from frpgh.com come back with its HTTP status and { message }.
  */
 class FrpghController extends Controller
 {
@@ -164,7 +164,7 @@ class FrpghController extends Controller
     private function error(array $r): JsonResponse
     {
         $status = $r['status'] >= 400 ? $r['status'] : 502;
-        // A 401 from frpgh.net means a bad shared secret, not an expired admin session in the app.
+        // A 401 from frpgh.com means a bad shared secret, not an expired admin session in the app.
         if ($status === 401) {
             $status = 502;
         }

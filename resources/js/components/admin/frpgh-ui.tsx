@@ -50,7 +50,7 @@ export function FrpghShell({
             <div className="mx-auto max-w-6xl space-y-5">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
-                        <p className="text-xs font-bold tracking-widest text-sky-600 uppercase">frpgh.net</p>
+                        <p className="text-xs font-bold tracking-widest text-sky-600 uppercase">frpgh.com</p>
                         <h1 className="text-xl font-bold text-gray-900">{title}</h1>
                         {subtitle ? <p className="text-sm text-gray-500">{subtitle}</p> : null}
                     </div>
