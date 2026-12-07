@@ -374,6 +374,7 @@ Route::prefix('v1')->group(function () {
                 Route::post('/users/{id}/status', 'userStatus')->whereNumber('id');
                 Route::post('/users/{id}/adjust', 'userAdjust')->whereNumber('id');
                 Route::get('/funding', 'funding');
+                Route::get('/funding/{id}/proof', 'fundingProof')->whereNumber('id');
                 Route::post('/funding/{id}/{action}', 'fundingAction')->whereNumber('id')->whereIn('action', ['approve', 'reject']);
                 Route::get('/orders', 'orders');
                 Route::get('/orders/{id}', 'order')->whereNumber('id');

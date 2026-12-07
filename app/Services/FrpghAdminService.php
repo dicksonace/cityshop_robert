@@ -201,4 +201,20 @@ class FrpghAdminService
     {
         return $counts ? sprintf('%d services, %d groups, %d slides.', $counts['services'] ?? 0, $counts['groups'] ?? 0, $counts['slides'] ?? 0) : '';
     }
+
+    /**
+     * Payment screenshot for a manual funding request: ['mime' => ..., 'data' => base64] or null.
+     * Only image types are accepted back from frpgh.net.
+     */
+    public function fundingProof(int $id): ?array
+    {
+        $r = $this->client()->get('/funding/'.$id.'/proof', [], 30);
+        $mime = (string) ($r['data']['mime'] ?? '');
+        $data = (string) ($r['data']['data'] ?? '');
+        if (! $r['ok'] || ! in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true) || $data === '') {
+            return null;
+        }
+
+        return ['mime' => $mime, 'data' => $data];
+    }
 }

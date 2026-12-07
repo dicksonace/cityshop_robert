@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Services\FrpghAdminService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -72,6 +73,19 @@ class FrpghController extends Controller
         abort_unless(in_array($action, ['approve', 'reject'], true), 404);
 
         return $this->forward('/funding/'.$id.'/'.$action, $request->validate(FrpghAdminService::rules('funding.'.$action)));
+    }
+
+    public function fundingProof(int $id): HttpResponse
+    {
+        $proof = $this->frpgh->fundingProof($id);
+        abort_if($proof === null, 404, 'No screenshot for this request.');
+
+        return response(base64_decode($proof['data'], true) ?: '', 200, [
+            'Content-Type' => $proof['mime'],
+            'Cache-Control' => 'private, max-age=3600',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'",
+        ]);
     }
 
     public function orders(Request $request): Response

@@ -479,6 +479,7 @@ Route::prefix('admin24')->name('admin.')->middleware(['auth', 'role:admin'])->gr
         Route::post('/users/{id}/status', 'userStatus')->whereNumber('id')->name('users.status');
         Route::post('/users/{id}/adjust', 'userAdjust')->whereNumber('id')->name('users.adjust');
         Route::get('/funding', 'funding')->name('funding');
+        Route::get('/funding/{id}/proof', 'fundingProof')->whereNumber('id')->name('funding.proof');
         Route::post('/funding/{id}/{action}', 'fundingAction')->whereNumber('id')->whereIn('action', ['approve', 'reject'])->name('funding.action');
         Route::get('/orders', 'orders')->name('orders');
         Route::get('/orders/{id}', 'order')->whereNumber('id')->name('orders.show');

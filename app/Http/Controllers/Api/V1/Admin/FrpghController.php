@@ -59,6 +59,15 @@ class FrpghController extends Controller
         return $this->pass($this->frpgh->client()->post('/funding/'.$id.'/'.$action, $request->validate(FrpghAdminService::rules('funding.'.$action))));
     }
 
+    public function fundingProof(int $id): JsonResponse
+    {
+        $proof = $this->frpgh->fundingProof($id);
+
+        return $proof === null
+            ? response()->json(['message' => 'No screenshot for this request.'], 404)
+            : response()->json($proof);
+    }
+
     public function orders(Request $request): JsonResponse
     {
         return $this->list('/orders', $request->only(['q', 'status', 'page', 'per_page']));

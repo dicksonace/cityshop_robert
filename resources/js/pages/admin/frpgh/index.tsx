@@ -116,6 +116,19 @@ export default function FrpghOverview({
                                                 <p className="truncate text-sm font-semibold text-gray-900">{f.user_name}</p>
                                                 <p className="text-xs text-gray-500">
                                                     Txn {f.reference} · {when(f.created_at as string)}
+                                                    {f.has_proof ? (
+                                                        <>
+                                                            {' · '}
+                                                            <a
+                                                                href={route('admin.frpgh.funding.proof', f.id as number)}
+                                                                target="_blank"
+                                                                rel="noreferrer"
+                                                                className="font-bold text-sky-600"
+                                                            >
+                                                                Screenshot
+                                                            </a>
+                                                        </>
+                                                    ) : null}
                                                 </p>
                                             </div>
                                             <span className="text-sm font-bold">{ghs(f.amount_ghs)}</span>

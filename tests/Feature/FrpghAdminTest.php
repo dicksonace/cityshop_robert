@@ -157,4 +157,29 @@ class FrpghAdminTest extends TestCase
     {
         $this->getJson('/api/v1/frpgh/catalog')->assertNotFound();
     }
+
+    public function test_admins_can_view_a_funding_screenshot_from_frpgh(): void
+    {
+        $png = base64_encode('fake-png-bytes');
+        Http::fake(['frpgh.test/*' => Http::response(['success' => true, 'message' => 'OK', 'data' => ['mime' => 'image/png', 'data' => $png]])]);
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $this->actingAs($admin)->get('/admin24/frpgh/funding/5/proof')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/v1/admin/frpgh/funding/5/proof')->assertOk()->assertJsonPath('mime', 'image/png')->assertJsonPath('data', $png);
+
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'r=%2Ffunding%2F5%2Fproof'));
+    }
+
+    public function test_funding_screenshot_must_be_an_image(): void
+    {
+        Http::fake(['frpgh.test/*' => Http::response(['success' => true, 'message' => 'OK', 'data' => ['mime' => 'text/html', 'data' => base64_encode('<script>')]])]);
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]))
+            ->get('/admin24/frpgh/funding/5/proof')
+            ->assertNotFound();
+    }
 }
