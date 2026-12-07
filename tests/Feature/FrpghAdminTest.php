@@ -182,4 +182,22 @@ class FrpghAdminTest extends TestCase
             ->get('/admin24/frpgh/funding/5/proof')
             ->assertNotFound();
     }
+
+    public function test_admin_alert_settings_are_validated_and_sent_to_frpgh(): void
+    {
+        Http::fake(['frpgh.test/*' => Http::response(['success' => true, 'message' => 'Settings saved.', 'data' => []])]);
+        Sanctum::actingAs(User::factory()->create(['role' => UserRole::Admin]));
+
+        $this->postJson('/api/v1/admin/frpgh/settings', ['admin_alert_phones' => '0591456140<script>'])->assertUnprocessable();
+
+        $this->postJson('/api/v1/admin/frpgh/settings', [
+            'admin_alert_phones' => '0591456140, +233 24 123 4567',
+            'sms_admin_on_order' => true,
+            'sms_admin_on_funding' => false,
+        ])->assertOk();
+
+        Http::assertSent(fn (Request $r) => $r['admin_alert_phones'] === '0591456140, +233 24 123 4567'
+            && $r['sms_admin_on_order'] === '1'
+            && $r['sms_admin_on_funding'] === '0');
+    }
 }

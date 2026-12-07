@@ -74,6 +74,9 @@ export default function FrpghSettings({
         sms_sender: settings.sms_sender || 'FRPGH',
         sms_on_deposit: on('sms_on_deposit', '1'),
         sms_on_order_update: on('sms_on_order_update', '1'),
+        admin_alert_phones: settings.admin_alert_phones ?? '',
+        sms_admin_on_order: on('sms_admin_on_order', '1'),
+        sms_admin_on_funding: on('sms_admin_on_funding', '1'),
         formula_dc_test_mode: on('formula_dc_test_mode'),
         formula_dc_api_key: '',
         txtconnect_api_key: '',
@@ -262,7 +265,7 @@ export default function FrpghSettings({
                 </Card>
 
                 <Card className="space-y-3 p-5 lg:col-span-2">
-                    <h2 className="font-bold text-gray-900">SMS to customers</h2>
+                    <h2 className="font-bold text-gray-900">SMS</h2>
                     <div className="grid gap-3 sm:grid-cols-3">
                         <Field label="Provider">
                             <select value={form.data.sms_provider as string} onChange={set('sms_provider')} className={input}>
@@ -300,6 +303,33 @@ export default function FrpghSettings({
                         checked={!!form.data.formula_dc_test_mode}
                         onChange={(v) => form.setData('formula_dc_test_mode', v)}
                     />
+                    <div className="grid gap-3 border-t border-gray-100 pt-3 sm:grid-cols-3">
+                        <div className="sm:col-span-2">
+                            <Field
+                                label="Admin alert numbers"
+                                hint="Up to 5 numbers, separated by commas. They get an SMS for every new order and MoMo top-up request."
+                            >
+                                <input
+                                    value={form.data.admin_alert_phones as string}
+                                    onChange={set('admin_alert_phones')}
+                                    placeholder="0591456140, 0241234567"
+                                    className={input}
+                                />
+                            </Field>
+                        </div>
+                        <div>
+                            <Toggle
+                                label="Alert on new orders"
+                                checked={!!form.data.sms_admin_on_order}
+                                onChange={(v) => form.setData('sms_admin_on_order', v)}
+                            />
+                            <Toggle
+                                label="Alert on MoMo top-up requests"
+                                checked={!!form.data.sms_admin_on_funding}
+                                onChange={(v) => form.setData('sms_admin_on_funding', v)}
+                            />
+                        </div>
+                    </div>
                     <div className="flex flex-wrap items-end gap-2 border-t border-gray-100 pt-3">
                         <Field label="Send a test SMS to">
                             <input value={testPhone} onChange={(e) => setTestPhone(e.target.value)} placeholder="024 123 4567" className={input} />

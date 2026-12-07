@@ -58,6 +58,9 @@ class FrpghAdminService
                 'sms_sender' => ['sometimes', 'nullable', 'string', 'max:11'],
                 'sms_on_deposit' => ['sometimes', 'boolean'],
                 'sms_on_order_update' => ['sometimes', 'boolean'],
+                'admin_alert_phones' => ['sometimes', 'nullable', 'string', 'max:200', 'regex:/^[0-9+\s,;]*$/'],
+                'sms_admin_on_order' => ['sometimes', 'boolean'],
+                'sms_admin_on_funding' => ['sometimes', 'boolean'],
                 'formula_dc_test_mode' => ['sometimes', 'boolean'],
                 'formula_dc_api_key' => ['sometimes', 'nullable', 'string', 'max:500'],
                 'txtconnect_api_key' => ['sometimes', 'nullable', 'string', 'max:500'],
@@ -72,7 +75,7 @@ class FrpghAdminService
     {
         $out = [];
         foreach ($validated as $key => $value) {
-            if (is_bool($value) || in_array($key, ['manual_enabled', 'junipay_enabled', 'junipay_sandbox', 'paystack_enabled', 'flutterwave_enabled', 'sms_on_deposit', 'sms_on_order_update', 'formula_dc_test_mode'], true)) {
+            if (is_bool($value) || in_array($key, ['manual_enabled', 'junipay_enabled', 'junipay_sandbox', 'paystack_enabled', 'flutterwave_enabled', 'sms_on_deposit', 'sms_on_order_update', 'sms_admin_on_order', 'sms_admin_on_funding', 'formula_dc_test_mode'], true)) {
                 $out[$key] = filter_var($value, FILTER_VALIDATE_BOOLEAN) ? '1' : '0';
 
                 continue;
