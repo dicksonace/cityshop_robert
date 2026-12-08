@@ -68,6 +68,12 @@ return [
         'auto_sync' => (bool) env('FRPGH_AUTO_SYNC', true),
     ],
 
+    // RMB Wallet (rmb-wallet.net) admin API, used by the RMB Wallet section of the admin app.
+    'rmbwallet' => [
+        'admin_url' => env('RMB_WALLET_ADMIN_URL'), // e.g. https://rmb-wallet.net/api/admin/index.php
+        'admin_secret' => env('RMB_WALLET_ADMIN_SECRET'), // same value as RMB_ADMIN_API_SECRET in rmb-wallet api/admin/config.php
+    ],
+
     'korapay' => [
         'public_key' => env('KORAPAY_PUBLIC_KEY'),
         'secret_key' => env('KORAPAY_SECRET_KEY'),

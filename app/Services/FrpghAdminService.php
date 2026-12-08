@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\GsmServiceType;
 use App\Models\GsmService;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Shared logic for the FRPGH admin section (web panel + admin app API).
@@ -20,6 +21,45 @@ class FrpghAdminService
     public function client(): FrpghAdminClient
     {
         return $this->client;
+    }
+
+    /**
+     * New / in-progress FRPGH order counts for the admin home screen, which refreshes every few seconds.
+     * Cached 15 s (shared by all admins) so frpgh.com is asked at most ~4 times a minute;
+     * if frpgh.com is unreachable the miss is cached 60 s and the tile is simply hidden.
+     *
+     * @return array{new: int, processing: int}|null
+     */
+    public function orderCounts(): ?array
+    {
+        if (! $this->client->enabled()) {
+            return null;
+        }
+        $key = 'frpgh:order-counts';
+        $cached = Cache::get($key);
+        if (is_array($cached)) {
+            return $cached['ok'] ? $cached['counts'] : null;
+        }
+
+        $r = $this->client->get('/stats', [], 4);
+        if (! $r['ok']) {
+            Cache::put($key, ['ok' => false], 60);
+
+            return null;
+        }
+        $counts = [
+            'new' => (int) ($r['data']['orders_pending'] ?? 0),
+            'processing' => (int) ($r['data']['orders_processing'] ?? 0),
+        ];
+        Cache::put($key, ['ok' => true, 'counts' => $counts], 15);
+
+        return $counts;
+    }
+
+    /** Call after an admin changes an FRPGH order so the home tile updates at once. */
+    public static function forgetOrderCounts(): void
+    {
+        Cache::forget('frpgh:order-counts');
     }
 
     /** Validation rules for actions forwarded to frpgh.com. */

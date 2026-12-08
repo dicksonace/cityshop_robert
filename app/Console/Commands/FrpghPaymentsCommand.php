@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Validator;
  *   php artisan frpgh:payments --import-keys --on=junipay,paystack,manual --sms=txtconnect
  *   php artisan frpgh:payments --off=flutterwave
  *   php artisan frpgh:payments --alert-phones="0591456140, 0241234567" --test-sms=0591456140
+ *   php artisan frpgh:payments --sender=FRPGH --test-sms=0591456140   # TxtConnect-approved sender ID
  */
 class FrpghPaymentsCommand extends Command
 {
@@ -24,6 +25,7 @@ class FrpghPaymentsCommand extends Command
         {--off= : Payment methods to switch off}
         {--sms= : SMS provider: off, formula_dc or txtconnect}
         {--alert-phones= : Admin alert numbers, comma separated (empty string clears)}
+        {--sender= : SMS sender ID exactly as approved by TxtConnect / Formula DC (max 11 characters)}
         {--test-sms= : Send a test SMS from FRPGH to this number}';
 
     protected $description = 'Turn FRPGH (frpgh.com) payment methods and SMS on or off, and show their status';
@@ -65,6 +67,9 @@ class FrpghPaymentsCommand extends Command
         }
         if ($this->option('sms') !== null) {
             $settings['sms_provider'] = (string) $this->option('sms');
+        }
+        if ($this->option('sender') !== null) {
+            $settings['sms_sender'] = trim((string) $this->option('sender'));
         }
         if ($this->option('alert-phones') !== null) {
             $settings['admin_alert_phones'] = (string) $this->option('alert-phones');

@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\V1\Admin\ChatController as AdminChatController;
 use App\Http\Controllers\Api\V1\Admin\ChinaTransferController as AdminChinaTransferController;
 use App\Http\Controllers\Api\V1\Admin\GsmToolController as AdminGsmToolController;
 use App\Http\Controllers\Api\V1\Admin\FrpghController as AdminFrpghController;
+use App\Http\Controllers\Api\V1\Admin\RmbWalletController as AdminRmbWalletController;
 use App\Http\Controllers\Api\V1\Admin\ContactMessageController as AdminContactMessageController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\V1\Admin\DisputeController as AdminDisputeController;
@@ -388,6 +389,16 @@ Route::prefix('v1')->group(function () {
                 Route::post('/settings', 'settingsUpdate');
                 Route::post('/settings/import', 'settingsImport');
                 Route::post('/settings/test/{what}', 'settingsTest')->whereIn('what', ['sms', 'junipay']);
+            });
+
+            // RMB Wallet (rmb-wallet.net) admin — proxied to its signed admin API.
+            Route::prefix('rmb-wallet')->controller(AdminRmbWalletController::class)->group(function () {
+                $resources = ['users', 'deposits', 'transfers', 'withdrawals', 'rmb-sells', 'transactions'];
+                Route::get('/stats', 'stats');
+                Route::get('/file', 'file');
+                Route::get('/{resource}', 'index')->whereIn('resource', $resources);
+                Route::get('/{resource}/{id}', 'show')->whereIn('resource', ['users', 'deposits', 'transfers', 'withdrawals', 'rmb-sells'])->whereNumber('id');
+                Route::post('/{resource}/{id}/{action}', 'action')->whereIn('resource', ['users', 'deposits', 'transfers', 'withdrawals', 'rmb-sells'])->whereNumber('id')->whereAlpha('action');
             });
 
             Route::get('/sell-rmb', [AdminSellRmbController::class, 'index']);

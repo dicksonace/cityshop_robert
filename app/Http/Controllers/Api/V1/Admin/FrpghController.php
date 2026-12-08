@@ -82,7 +82,10 @@ class FrpghController extends Controller
     {
         abort_unless(in_array($action, ['processing', 'complete', 'reject'], true), 404);
 
-        return $this->pass($this->frpgh->client()->post('/orders/'.$id.'/'.$action, $request->validate(FrpghAdminService::rules('order.'.$action))));
+        $result = $this->frpgh->client()->post('/orders/'.$id.'/'.$action, $request->validate(FrpghAdminService::rules('order.'.$action)));
+        FrpghAdminService::forgetOrderCounts();
+
+        return $this->pass($result);
     }
 
     public function payments(Request $request): JsonResponse

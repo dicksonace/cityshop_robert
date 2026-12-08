@@ -125,7 +125,7 @@ class FrpghAdminTest extends TestCase
 
     public function test_web_admin_pages_render_when_frpgh_is_unreachable(): void
     {
-        Http::fake(['frpgh.test/*' => fn () => throw new ConnectionException('down')]);
+        Http::fake(['frpgh.test/*' => Http::response('Server error', 500)]);
         $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
 
         foreach (['/admin24/frpgh', '/admin24/frpgh/orders', '/admin24/frpgh/users', '/admin24/frpgh/funding', '/admin24/frpgh/payments', '/admin24/frpgh/settings', '/admin24/frpgh/catalog'] as $url) {
@@ -222,5 +222,35 @@ class FrpghAdminTest extends TestCase
             && $r['paystack_enabled'] === '1' && $r['manual_enabled'] === '1' && $r['junipay_enabled'] === '0');
 
         $this->artisan('frpgh:payments', ['--on' => 'bitcoin'])->assertFailed();
+    }
+
+    public function test_admin_dashboard_shows_cached_frpgh_order_counts(): void
+    {
+        Http::fake(['frpgh.test/*' => Http::response(['success' => true, 'message' => 'ok', 'data' => ['orders_pending' => 3, 'orders_processing' => 2]])]);
+        Sanctum::actingAs(User::factory()->create(['role' => UserRole::Admin]));
+
+        $this->getJson('/api/v1/admin/dashboard')
+            ->assertOk()
+            ->assertJsonPath('stats.frpgh_new_orders', 3)
+            ->assertJsonPath('stats.frpgh_processing_orders', 2);
+        $this->getJson('/api/v1/admin/dashboard')->assertOk();
+        Http::assertSentCount(1); // second load comes from the cache
+
+        // An admin action on an FRPGH order clears the cache.
+        $this->postJson('/api/v1/admin/frpgh/orders/5/processing')->assertOk();
+        $this->getJson('/api/v1/admin/dashboard')->assertOk();
+        Http::assertSentCount(3);
+    }
+
+    public function test_admin_dashboard_still_loads_when_frpgh_is_down(): void
+    {
+        Http::fake(['frpgh.test/*' => Http::response('Server error', 500)]);
+        Sanctum::actingAs(User::factory()->create(['role' => UserRole::Admin]));
+
+        $this->getJson('/api/v1/admin/dashboard')
+            ->assertOk()
+            ->assertJsonPath('stats.frpgh_new_orders', null);
+        $this->getJson('/api/v1/admin/dashboard')->assertOk();
+        Http::assertSentCount(1); // the miss is cached too, so a dead frpgh.com isn't asked every 8 seconds
     }
 }

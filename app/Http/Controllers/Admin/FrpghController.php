@@ -105,7 +105,10 @@ class FrpghController extends Controller
     {
         abort_unless(in_array($action, ['processing', 'complete', 'reject'], true), 404);
 
-        return $this->forward('/orders/'.$id.'/'.$action, $request->validate(FrpghAdminService::rules('order.'.$action)));
+        $response = $this->forward('/orders/'.$id.'/'.$action, $request->validate(FrpghAdminService::rules('order.'.$action)));
+        FrpghAdminService::forgetOrderCounts();
+
+        return $response;
     }
 
     public function payments(Request $request): Response

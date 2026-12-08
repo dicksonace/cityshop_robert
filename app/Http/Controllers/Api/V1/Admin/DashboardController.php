@@ -19,6 +19,8 @@ use App\Models\User;
 use App\Models\WalletTopUpRequest;
 use App\Models\Withdrawal;
 use App\Services\ChinaTransferService;
+use App\Services\FrpghAdminService;
+use App\Services\RmbWalletAdminClient;
 use App\Services\GsmToolService;
 use App\Services\OrderService;
 use App\Services\SellRmbService;
@@ -28,9 +30,11 @@ use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function show(Request $request, OrderService $orders, ChinaTransferService $china, SellRmbService $sellRmb, GsmToolService $gsm): JsonResponse
+    public function show(Request $request, OrderService $orders, ChinaTransferService $china, SellRmbService $sellRmb, GsmToolService $gsm, FrpghAdminService $frpgh, RmbWalletAdminClient $rmbWallet): JsonResponse
     {
         $alerts = AdminAlerts::forUser($request->user());
+        $frpghOrders = $frpgh->orderCounts();
+        $rmbWalletCounts = $rmbWallet->counts();
 
         return response()->json([
             'alerts' => $alerts,
@@ -54,6 +58,11 @@ class DashboardController extends Controller
                 'pending_funds' => $orders->pendingFundReleaseItemsQuery()->count(),
                 'awaiting_confirmation' => OrderItem::where('status', OrderStatus::AwaitingConfirmation)->count(),
                 'unprocessed_orders' => $orders->staleUnprocessedItemsQuery(0)->count(),
+                // null = FRPGH not connected / unreachable (app hides the tile)
+                'frpgh_new_orders' => $frpghOrders['new'] ?? null,
+                'frpgh_processing_orders' => $frpghOrders['processing'] ?? null,
+                // null = RMB Wallet not connected / unreachable (app hides the tiles)
+                'rmb_wallet' => $rmbWalletCounts,
             ],
             'queues' => [
                 'sellers' => SellerProfile::with('user:id,name,email,mobile')
