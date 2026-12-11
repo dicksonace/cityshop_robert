@@ -373,12 +373,12 @@ class WithdrawalPayoutService
             $withdrawal->update(['junipay_status' => 'success']);
             $this->markAsPaid($withdrawal->fresh() ?? $withdrawal, 'junipay');
         } elseif ($status === 'failed') {
-            $withdrawal->update([
-                'status' => WithdrawalStatus::Pending,
-                'junipay_status' => 'failed',
-                'payout_channel' => 'junipay',
-                'failure_reason' => $message !== '' ? 'Junipay: '.$message : 'Junipay payout did not go through.',
-            ]);
+            // Junipay confirmed the payout failed: no money left us, so return it to the wallet.
+            $withdrawal->update(['junipay_status' => 'failed', 'payout_channel' => 'junipay']);
+            $this->markAsFailed(
+                $withdrawal->fresh() ?? $withdrawal,
+                $message !== '' ? 'Junipay: '.$message : 'Junipay payout did not go through.',
+            );
         }
     }
 
@@ -570,17 +570,29 @@ class WithdrawalPayoutService
             return;
         }
 
-        $withdrawal->update([
-            'status' => WithdrawalStatus::Rejected,
-            'rejection_reason' => $reason,
-            'failure_reason' => $reason,
-            'processed_at' => now(),
-            'paystack_status' => 'failed',
-        ]);
+        // One refund only: the status flip is conditional, so two failure notices at once can't both refund.
+        $refunded = DB::transaction(function () use ($withdrawal, $reason) {
+            $changed = Withdrawal::whereKey($withdrawal->id)
+                ->whereNotIn('status', [WithdrawalStatus::Paid, WithdrawalStatus::Rejected])
+                ->update([
+                    'status' => WithdrawalStatus::Rejected,
+                    'rejection_reason' => $reason,
+                    'failure_reason' => $reason,
+                    'processed_at' => now(),
+                    'paystack_status' => $withdrawal->payout_channel === 'paystack' ? 'failed' : $withdrawal->paystack_status,
+                ]);
+            if ($changed === 0) {
+                return false;
+            }
+            $withdrawal->refresh();
+            $withdrawal->user->wallet?->increment('available_balance', $withdrawal->totalDebited());
+            WalletTransactionService::recordWithdrawalRefunded($withdrawal);
 
-        $withdrawal->user->wallet?->increment('available_balance', $withdrawal->totalDebited());
-
-        WalletTransactionService::recordWithdrawalRefunded($withdrawal);
+            return true;
+        });
+        if (! $refunded) {
+            return;
+        }
 
         try {
             $withdrawal->loadMissing('user');

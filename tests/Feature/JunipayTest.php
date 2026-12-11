@@ -768,7 +768,7 @@ class JunipayTest extends TestCase
         Http::assertSentCount(3);
     }
 
-    public function test_failed_junipay_payout_stays_pending_for_admin(): void
+    public function test_failed_junipay_payout_refunds_the_wallet_once(): void
     {
         $buyer = $this->verifiedBuyer();
         $wallet = WalletService::ensure($buyer);
@@ -796,9 +796,14 @@ class JunipayTest extends TestCase
         $this->assertSame(WithdrawalStatus::Processing, $withdrawal->fresh()->status);
 
         $this->postJson('/webhooks/junipay', $payload)->assertOk();
-        $this->assertSame(WithdrawalStatus::Pending, $withdrawal->fresh()->status);
+        $this->assertSame(WithdrawalStatus::Rejected, $withdrawal->fresh()->status);
         $this->assertSame('failed', $withdrawal->fresh()->junipay_status);
-        $this->assertEqualsWithDelta(0.0, (float) $wallet->fresh()->available_balance, 0.001);
+        // Confirmed failure: the money goes back to the wallet, once.
+        $this->assertEqualsWithDelta($withdrawal->fresh()->totalDebited(), (float) $wallet->fresh()->available_balance, 0.001);
         $this->assertStringContainsString('Wallet not found', (string) $withdrawal->fresh()->failure_reason);
+
+        $this->postJson('/webhooks/junipay', $payload)->assertOk();
+        $this->assertEqualsWithDelta($withdrawal->fresh()->totalDebited(), (float) $wallet->fresh()->available_balance, 0.001);
+        $this->assertSame(1, \App\Models\WalletTransaction::where('withdrawal_id', $withdrawal->id)->count());
     }
 }
