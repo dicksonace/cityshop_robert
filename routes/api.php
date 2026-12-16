@@ -498,6 +498,7 @@ Route::prefix('v1')->group(function () {
         Route::patch('/messages/{conversation}/messages/{message}', [MessageController::class, 'update']);
         Route::post('/messages/{conversation}/messages/{message}/react', [MessageController::class, 'react']);
         Route::delete('/messages/{conversation}/messages/{message}', [MessageController::class, 'destroy']);
+        Route::post('/messages/{conversation}/messages/{message}/hide', [MessageController::class, 'hide']);
         Route::post('/messages/{conversation}/messages/{message}/forward', [MessageController::class, 'forward']);
         Route::post('/messages/{conversation}/messages/{message}/view-once', [MessageController::class, 'openViewOnce']);
 

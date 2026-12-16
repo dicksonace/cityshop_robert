@@ -754,6 +754,17 @@ class MessageController extends Controller
         ]);
     }
 
+    /** Delete for me: removes the message from this person's chat only. */
+    public function hide(Request $request, Conversation $conversation, Message $message): JsonResponse
+    {
+        abort_unless($conversation->involves($request->user()), 403);
+        abort_unless($message->conversation_id === $conversation->id, 404);
+
+        ChatService::hideMessageFor($message, $request->user());
+
+        return response()->json(['hidden' => true, 'id' => $message->id]);
+    }
+
     public function forward(Request $request, Conversation $conversation, Message $message): JsonResponse
     {
         abort_unless($conversation->involves($request->user()), 403);

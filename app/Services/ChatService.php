@@ -1300,7 +1300,26 @@ class ChatService
             $query->where('created_at', '>', $clearedAt);
         }
 
+        // Messages this person chose "Delete for me" on.
+        $query->whereNotExists(function ($hidden) use ($viewer) {
+            $hidden->selectRaw('1')
+                ->from('message_hides')
+                ->whereColumn('message_hides.message_id', 'messages.id')
+                ->where('message_hides.user_id', $viewer->id);
+        });
+
         return $query;
+    }
+
+    /** "Delete for me": hide any message (theirs or mine, any type) from this person's chat only. */
+    public static function hideMessageFor(Message $message, User $user): void
+    {
+        \Illuminate\Support\Facades\DB::table('message_hides')->insertOrIgnore([
+            'message_id' => $message->id,
+            'user_id' => $user->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 
     public static function clearHistoryForMe(Conversation $conversation, User $user): void
