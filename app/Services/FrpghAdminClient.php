@@ -34,9 +34,9 @@ class FrpghAdminClient
      * @param  array<string, mixed>  $body
      * @return array{ok: bool, status: int, message: string, data: array<string, mixed>}
      */
-    public function post(string $route, array $body = []): array
+    public function post(string $route, array $body = [], int $timeout = 25): array
     {
-        return $this->send('POST', $route, [], $body);
+        return $this->send('POST', $route, [], $body, $timeout);
     }
 
     /**

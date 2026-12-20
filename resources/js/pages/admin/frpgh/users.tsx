@@ -25,7 +25,20 @@ export default function FrpghUsers({
     error: string | null;
 }) {
     return (
-        <FrpghShell title="Customers" active="frpgh-users" subtitle="FRPGH accounts are separate from CityUnlock accounts." error={error}>
+        <FrpghShell
+            title="Customers"
+            active="frpgh-users"
+            subtitle="FRPGH accounts are separate from CityUnlock accounts."
+            error={error}
+            actions={
+                <Link
+                    href={route('admin.frpgh.legacy')}
+                    className="rounded-xl bg-white px-3 py-1.5 text-sm font-bold text-slate-700 ring-1 ring-slate-200"
+                >
+                    Old FRPGH users
+                </Link>
+            }
+        >
             <Filters
                 routeName="admin.frpgh.users"
                 filters={filters}

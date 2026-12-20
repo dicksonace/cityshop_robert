@@ -61,6 +61,39 @@ class FrpghController extends Controller
         return $this->forward('/users/'.$id.'/adjust', $request->validate(FrpghAdminService::rules('user.adjust')));
     }
 
+    public function userDelete(int $id): RedirectResponse
+    {
+        $r = $this->frpgh->client()->post('/users/'.$id.'/delete', ['confirm' => 'DELETE']);
+        FrpghAdminService::forgetOrderCounts();
+
+        return $r['ok']
+            ? redirect()->route('admin.frpgh.users')->with('success', $r['message'] ?: 'Account deleted.')
+            : back()->with('error', $r['message'] ?: 'FRPGH request failed.');
+    }
+
+    public function legacy(): Response
+    {
+        $r = $this->frpgh->client()->get('/legacy/preview', [], 120);
+
+        return Inertia::render('admin/frpgh/legacy', ['error' => $r['ok'] ? null : $r['message'], 'preview' => $r['ok'] ? $r['data'] : null]);
+    }
+
+    public function legacyImport(Request $request): RedirectResponse
+    {
+        $request->validate(['confirm' => ['required', 'in:MOVE-OLD-USERS']]);
+        $r = $this->frpgh->client()->post('/legacy/import', ['confirm' => 'MOVE-OLD-USERS'], 300);
+        if (! $r['ok']) {
+            return back()->with('error', $r['message'] ?: 'FRPGH request failed.');
+        }
+        $d = $r['data'];
+        $msg = sprintf('%s Created %d, merged %d, credited GH₵%s.', $r['message'], $d['created'] ?? 0, $d['merged'] ?? 0, number_format((float) ($d['credited_ghs'] ?? 0), 2));
+        if (! empty($d['errors'])) {
+            $msg .= ' '.count($d['errors']).' could not be moved.';
+        }
+
+        return back()->with('success', $msg);
+    }
+
     public function funding(Request $request): Response
     {
         $filters = $request->only(['q', 'page']) + ['status' => $request->input('status', 'pending')];

@@ -114,6 +114,43 @@ class FrpghAdminTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_deleting_a_customer_is_forwarded_with_the_confirm_word(): void
+    {
+        Http::fake(['frpgh.test/*' => Http::response(['success' => true, 'message' => 'Account deleted.', 'data' => []])]);
+        Sanctum::actingAs(User::factory()->create(['role' => UserRole::Admin]));
+
+        $this->postJson('/api/v1/admin/frpgh/users/9/delete')->assertOk()->assertJsonPath('message', 'Account deleted.');
+
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'r=%2Fusers%2F9%2Fdelete') && $request['confirm'] === 'DELETE');
+    }
+
+    public function test_a_refused_delete_shows_the_reason_from_frpgh(): void
+    {
+        Http::fake(['frpgh.test/*' => Http::response(['success' => false, 'message' => 'This customer still has GH₵5.00. Debit the balance to 0 first, then delete.'], 422)]);
+        Sanctum::actingAs(User::factory()->create(['role' => UserRole::Admin]));
+
+        $this->postJson('/api/v1/admin/frpgh/users/9/delete')->assertStatus(422)->assertJsonPath('message', 'This customer still has GH₵5.00. Debit the balance to 0 first, then delete.');
+
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
+        $this->from('/admin24/frpgh/users/9')->post('/admin24/frpgh/users/9/delete')
+            ->assertRedirect('/admin24/frpgh/users/9')->assertSessionHas('error');
+    }
+
+    public function test_old_users_move_needs_the_confirm_word_and_previews_safely(): void
+    {
+        Http::fake(['frpgh.test/*' => Http::response(['success' => true, 'message' => 'Moved 2 old users.', 'data' => ['created' => 1, 'merged' => 1, 'credited_ghs' => 40.5, 'errors' => []]])]);
+        Sanctum::actingAs(User::factory()->create(['role' => UserRole::Admin]));
+
+        $this->postJson('/api/v1/admin/frpgh/legacy/import', [])->assertUnprocessable();
+        Http::assertNothingSent();
+
+        $this->postJson('/api/v1/admin/frpgh/legacy/import', ['confirm' => 'MOVE-OLD-USERS'])->assertOk()->assertJsonPath('created', 1);
+        $this->getJson('/api/v1/admin/frpgh/legacy')->assertOk();
+
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'r=%2Flegacy%2Fimport') && $request['confirm'] === 'MOVE-OLD-USERS');
+        Http::assertSent(fn (Request $request) => $request->method() === 'GET' && str_contains($request->url(), 'r=%2Flegacy%2Fpreview'));
+    }
+
     public function test_non_admins_cannot_reach_frpgh_admin(): void
     {
         Sanctum::actingAs(User::factory()->create(['role' => UserRole::Buyer]));
@@ -128,7 +165,7 @@ class FrpghAdminTest extends TestCase
         Http::fake(['frpgh.test/*' => Http::response('Server error', 500)]);
         $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
 
-        foreach (['/admin24/frpgh', '/admin24/frpgh/orders', '/admin24/frpgh/users', '/admin24/frpgh/funding', '/admin24/frpgh/payments', '/admin24/frpgh/settings', '/admin24/frpgh/catalog'] as $url) {
+        foreach (['/admin24/frpgh', '/admin24/frpgh/orders', '/admin24/frpgh/users', '/admin24/frpgh/funding', '/admin24/frpgh/payments', '/admin24/frpgh/settings', '/admin24/frpgh/catalog', '/admin24/frpgh/legacy'] as $url) {
             $this->get($url)->assertOk();
         }
     }

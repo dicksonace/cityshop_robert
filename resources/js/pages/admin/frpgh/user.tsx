@@ -73,6 +73,28 @@ export default function FrpghUser({
                     >
                         {blocked ? 'Activate' : 'Block'}
                     </button>
+                    <button
+                        onClick={() => {
+                            const msg =
+                                Number(user.balance_ghs) > 0
+                                    ? `${user.name} still has ${ghs(user.balance_ghs)}. Debit the balance to 0 first, then delete.`
+                                    : null;
+                            if (msg) {
+                                alert(msg);
+                                return;
+                            }
+                            if (
+                                confirm(
+                                    `Delete ${user.name}'s account for good?\n\nTheir orders and wallet history are deleted too. This cannot be undone.`,
+                                )
+                            ) {
+                                router.post(route('admin.frpgh.users.delete', user.id));
+                            }
+                        }}
+                        className="rounded-xl bg-red-600 px-3 py-1.5 text-sm font-bold text-white"
+                    >
+                        Delete account
+                    </button>
                 </div>
             }
         >

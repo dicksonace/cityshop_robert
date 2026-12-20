@@ -47,6 +47,29 @@ class FrpghController extends Controller
         return $this->pass($this->frpgh->client()->post('/users/'.$id.'/adjust', $request->validate(FrpghAdminService::rules('user.adjust'))));
     }
 
+    /** Deletes the customer on frpgh.com; refused there while they have a balance or open work. */
+    public function userDelete(int $id): JsonResponse
+    {
+        $result = $this->frpgh->client()->post('/users/'.$id.'/delete', ['confirm' => 'DELETE']);
+        FrpghAdminService::forgetOrderCounts();
+
+        return $this->pass($result);
+    }
+
+    /** Old FRPGH database: what the one-time move would bring over (nothing is changed). */
+    public function legacy(): JsonResponse
+    {
+        return $this->pass($this->frpgh->client()->get('/legacy/preview', [], 120));
+    }
+
+    /** Moves old FRPGH users and balances into the new site. Safe to run again: moved accounts are skipped. */
+    public function legacyImport(Request $request): JsonResponse
+    {
+        $request->validate(['confirm' => ['required', 'in:MOVE-OLD-USERS']]);
+
+        return $this->pass($this->frpgh->client()->post('/legacy/import', ['confirm' => 'MOVE-OLD-USERS'], 300));
+    }
+
     public function funding(Request $request): JsonResponse
     {
         return $this->list('/funding', $request->only(['q', 'page', 'per_page']) + ['status' => $request->input('status', 'pending')]);
