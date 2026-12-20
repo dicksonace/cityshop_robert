@@ -23,6 +23,7 @@ type Tx = {
     description: string | null;
     created_at: string;
 };
+type LegacyItem = { kind: string; table: string; title: string; amount: string; currency: string; status: string; date: string; reply: string };
 type Order = { id: number; reference: string; service_name: string; total_ghs: string; status: string; created_at: string };
 
 export default function FrpghUser({
@@ -30,12 +31,14 @@ export default function FrpghUser({
     totals,
     transactions = [],
     orders = [],
+    legacy = null,
     error,
 }: {
     user?: User;
     totals?: { orders: number; spent: string };
     transactions?: Tx[];
     orders?: Order[];
+    legacy?: LegacyItem[] | null;
     error: string | null;
 }) {
     const adjust = useForm({ direction: 'credit', amount: '', note: '' });
@@ -239,6 +242,38 @@ export default function FrpghUser({
                         </ul>
                     )}
                 </Card>
+
+                {legacy !== null && (
+                    <Card className="overflow-hidden">
+                        <div className="border-b border-gray-100 px-4 py-3">
+                            <h2 className="font-bold text-gray-900">Old FRPGH history</h2>
+                            <p className="text-xs text-gray-500">Read live from the old FRPGH database.</p>
+                        </div>
+                        {legacy.length === 0 ? (
+                            <Empty text="No history on the old site." />
+                        ) : (
+                            <ul className="divide-y divide-gray-50">
+                                {legacy.map((h, i) => (
+                                    <li key={`${h.table}-${i}`} className="flex items-start justify-between gap-3 px-4 py-2.5">
+                                        <div className="min-w-0">
+                                            <p className="truncate text-sm font-medium">{h.title}</p>
+                                            <p className="text-xs text-gray-500">
+                                                {h.kind} · {h.date}
+                                            </p>
+                                            {h.reply ? <p className="mt-0.5 line-clamp-2 text-xs text-gray-400">{h.reply}</p> : null}
+                                        </div>
+                                        <div className="shrink-0 text-right">
+                                            <p className="text-sm font-bold text-gray-900">
+                                                {h.currency === 'USD' ? `$${Number(h.amount || 0).toFixed(2)}` : ghs(h.amount)}
+                                            </p>
+                                            <p className="text-xs text-gray-500">{h.status || '—'}</p>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </Card>
+                )}
             </div>
         </FrpghShell>
     );

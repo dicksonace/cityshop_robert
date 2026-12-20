@@ -47,6 +47,12 @@ class FrpghController extends Controller
         return $this->pass($this->frpgh->client()->post('/users/'.$id.'/adjust', $request->validate(FrpghAdminService::rules('user.adjust'))));
     }
 
+    /** Old FRPGH history (orders, top-ups, withdrawals), read live from the old database by frpgh.com. */
+    public function userLegacy(int $id): JsonResponse
+    {
+        return $this->pass($this->frpgh->client()->get('/users/'.$id.'/legacy', [], 60));
+    }
+
     /** Deletes the customer on frpgh.com; refused there while they have a balance or open work. */
     public function userDelete(int $id): JsonResponse
     {

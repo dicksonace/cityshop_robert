@@ -151,6 +151,15 @@ class FrpghAdminTest extends TestCase
         Http::assertSent(fn (Request $request) => $request->method() === 'GET' && str_contains($request->url(), 'r=%2Flegacy%2Fpreview'));
     }
 
+    public function test_old_frpgh_history_is_passed_through(): void
+    {
+        Http::fake(['frpgh.test/*' => Http::response(['success' => true, 'message' => 'OK', 'data' => ['linked' => true, 'items' => [['kind' => 'order', 'title' => 'Samsung FRP', 'amount' => '25']]]])]);
+        Sanctum::actingAs(User::factory()->create(['role' => UserRole::Admin]));
+
+        $this->getJson('/api/v1/admin/frpgh/users/4/legacy')->assertOk()->assertJsonPath('items.0.title', 'Samsung FRP');
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'r=%2Fusers%2F4%2Flegacy'));
+    }
+
     public function test_non_admins_cannot_reach_frpgh_admin(): void
     {
         Sanctum::actingAs(User::factory()->create(['role' => UserRole::Buyer]));

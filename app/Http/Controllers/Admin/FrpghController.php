@@ -47,8 +47,12 @@ class FrpghController extends Controller
     {
         $r = $this->frpgh->client()->get('/users/'.$id);
         abort_if($r['status'] === 404, 404);
+        $legacy = $r['ok'] ? $this->frpgh->client()->get('/users/'.$id.'/legacy', [], 60) : null;
 
-        return Inertia::render('admin/frpgh/user', ['error' => $r['ok'] ? null : $r['message']] + $r['data']);
+        return Inertia::render('admin/frpgh/user', [
+            'error' => $r['ok'] ? null : $r['message'],
+            'legacy' => $legacy && $legacy['ok'] && ! empty($legacy['data']['linked']) ? ($legacy['data']['items'] ?? []) : null,
+        ] + $r['data']);
     }
 
     public function userStatus(Request $request, int $id): RedirectResponse
