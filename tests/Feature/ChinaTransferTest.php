@@ -3,15 +3,18 @@
 namespace Tests\Feature;
 
 use App\Enums\ChinaTransferStatus;
+use App\Enums\KycStatus;
 use App\Enums\UserRole;
 use App\Models\ChinaTransfer;
 use App\Models\ChinaTransferFormField;
 use App\Models\ChinaTransferPaymentMethod;
 use App\Models\ChinaTransferSetting;
+use App\Models\KycVerification;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Notifications\ChinaTransferUserNotification;
 use App\Services\ChinaTransferService;
+use App\Services\PaymentPinService;
 use App\Services\PlatformSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -170,10 +173,10 @@ class ChinaTransferTest extends TestCase
 
     public function test_buyer_cannot_create_when_service_is_closed(): void
     {
-        $buyer = User::factory()->create(['role' => UserRole::Buyer, 'china_rmb_enabled' => true]);
+        $buyer = $this->readyBuyer();
 
         $this->actingAs($buyer)
-            ->post(route('wallet.china-transfer.store'), ['ghs_amount' => 1000])
+            ->post(route('wallet.china-transfer.store'), ['ghs_amount' => 1000, 'payment_pin' => '2468'])
             ->assertSessionHasErrors('ghs_amount');
     }
 
@@ -183,7 +186,7 @@ class ChinaTransferTest extends TestCase
         Notification::fake();
 
         $opened = $this->openService();
-        $buyer = User::factory()->create(['role' => UserRole::Buyer, 'china_rmb_enabled' => true]);
+        $buyer = $this->readyBuyer();
         $transfer = $this->submitTransfer($buyer, $opened['method']);
 
         $this->assertEquals(1.85, (float) $transfer->ghs_per_rmb);
@@ -322,10 +325,26 @@ class ChinaTransferTest extends TestCase
         return ['admin' => $admin, 'method' => $method];
     }
 
+    /** A buyer who can buy RMB: China/RMB on, KYC approved and a payment PIN (2468). */
+    private function readyBuyer(): User
+    {
+        $buyer = User::factory()->create(['role' => UserRole::Buyer, 'china_rmb_enabled' => true]);
+        PaymentPinService::set($buyer, '2468');
+        KycVerification::create([
+            'user_id' => $buyer->id, 'ghana_card_number' => 'GHA-123456789-0', 'full_name' => $buyer->name,
+            'front_path' => 'kyc/front/a.jpg', 'back_path' => 'kyc/back/b.jpg',
+            'status' => KycStatus::Approved, 'submitted_at' => now(), 'reviewed_at' => now(),
+        ]);
+
+        return $buyer;
+    }
+
     private function submitTransfer(User $buyer, ChinaTransferPaymentMethod $method): ChinaTransfer
     {
         $payload = [
             'ghs_amount' => 1000,
+            'payment_pin' => '2468',
+            'funding_source' => 'external',
             'payment_method_id' => $method->id,
             'fields' => [],
             'files' => [],
