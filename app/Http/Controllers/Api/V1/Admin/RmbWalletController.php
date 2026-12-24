@@ -89,6 +89,14 @@ class RmbWalletController extends Controller
             $query['type'] = $query['status'];
             unset($query['status']);
         }
+        // ...and the status dropdown on that screen comes as tx_status.
+        if ($resource === 'transactions') {
+            unset($query['status']);
+            $txStatus = (string) $request->query('tx_status', '');
+            if (preg_match('/^[a-z_]{2,30}$/', $txStatus)) {
+                $query['status'] = $txStatus;
+            }
+        }
         $r = $this->rmb->get('/'.$resource, $query + ['per_page' => $query['per_page'] ?? 25]);
         if (! $r['ok']) {
             return $this->error($r);

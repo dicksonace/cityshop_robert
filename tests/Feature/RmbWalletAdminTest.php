@@ -89,6 +89,8 @@ class RmbWalletAdminTest extends TestCase
             ->assertJsonPath('meta.total', 1);
 
         Http::assertSent(fn (Request $r) => str_contains($r->url(), 'type=deposit') && str_contains($r->url(), 'q=DEP') && ! str_contains($r->url(), 'status='));
+        $this->getJson('/api/v1/admin/rmb-wallet/transactions?status=usdt_withdrawal&tx_status=completed&currency=USDT')->assertOk();
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'type=usdt_withdrawal') && str_contains($r->url(), 'status=completed') && str_contains($r->url(), 'currency=USDT'));
     }
 
     public function test_non_admins_cannot_reach_rmb_wallet(): void
