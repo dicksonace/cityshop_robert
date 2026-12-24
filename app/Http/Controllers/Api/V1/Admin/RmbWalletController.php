@@ -37,16 +37,17 @@ class RmbWalletController extends Controller
         // 'file' = receipt / payout screenshot (or rejection evidence), sent on as base64.
         'transfers' => [
             'processing' => [],
+            'sync' => [], // "Sync Transaction Status" in the web admin
             'complete' => ['note' => ['nullable', 'string', 'max:500'], 'file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120']],
             'reject' => ['note' => ['required', 'string', 'max:500'], 'file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120']],
         ],
         'withdrawals' => [
-            'complete' => ['reference' => ['required', 'string', 'max:190'], 'file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120']],
+            'complete' => ['reference' => ['nullable', 'string', 'max:190'], 'file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120']],
             'reject' => ['reason' => ['required', 'string', 'max:500'], 'file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120']],
         ],
         'usdt-withdrawals' => [
             'processing' => [],
-            'complete' => ['tx_hash' => ['required', 'string', 'max:190'], 'file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120']],
+            'complete' => ['tx_hash' => ['nullable', 'string', 'max:190'], 'file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120']],
             'reject' => ['reason' => ['required', 'string', 'max:500']],
         ],
         'rmb-sells' => [
@@ -65,6 +66,7 @@ class RmbWalletController extends Controller
         'usdt_deposit_enabled', 'usdt_wallet_address', 'usdt_network', 'binance_id', 'min_usdt_deposit', 'usdt_withdrawal_fee',
         'ghs_deposit_locked', 'ghs_deposit_lock_message', 'ghs_auto_deposit_locked', 'ghs_auto_deposit_lock_message',
         'usdt_deposit_locked', 'usdt_deposit_lock_message',
+        'paystack_enabled', 'flutterwave_enabled', 'blupay_enabled', 'junipay_enabled',
     ];
 
     public function __construct(private readonly RmbWalletAdminClient $rmb) {}
@@ -83,7 +85,7 @@ class RmbWalletController extends Controller
             unset($query['status']); // the app's "All" chip
         }
         // On the transactions list the app's chips are transaction types.
-        if ($resource === 'transactions' && in_array($query['status'] ?? '', ['deposit', 'usdt_deposit', 'conversion', 'transfer', 'withdrawal', 'rmb_sell'], true)) {
+        if ($resource === 'transactions' && in_array($query['status'] ?? '', ['deposit', 'usdt_deposit', 'conversion', 'usdt_conversion', 'transfer', 'withdrawal', 'usdt_withdrawal', 'rmb_sell', 'refund'], true)) {
             $query['type'] = $query['status'];
             unset($query['status']);
         }
@@ -114,6 +116,23 @@ class RmbWalletController extends Controller
         }
 
         return $this->pass($this->rmb->post('/'.$resource.'/'.$id.'/'.$remote, $body));
+    }
+
+    /** The latest manual fund additions (Add Funds page of the web admin). */
+    public function recentFunds(): JsonResponse
+    {
+        return $this->pass($this->rmb->get('/funds/recent'));
+    }
+
+    /** New Alipay QR picture for Sell RMB. */
+    public function updateSellQr(Request $request): JsonResponse
+    {
+        $request->validate(['file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120']]);
+
+        return $this->pass($this->rmb->post('/settings/rmb-sell-qr', [
+            'file_b64' => base64_encode((string) file_get_contents($request->file('file')->getRealPath())),
+            'file_name' => $request->file('file')->getClientOriginalName(),
+        ]));
     }
 
     /** Rates, deposit limits, MoMo account, USDT and deposit locks, plus the Sell RMB setup. */

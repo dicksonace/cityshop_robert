@@ -72,7 +72,7 @@ class RmbWalletAdminTest extends TestCase
         $this->admin();
 
         $this->postJson('/api/v1/admin/rmb-wallet/users/3/reject', [])->assertStatus(422)->assertJsonValidationErrors('reason');
-        $this->postJson('/api/v1/admin/rmb-wallet/withdrawals/3/complete', [])->assertStatus(422)->assertJsonValidationErrors('reference');
+        $this->postJson('/api/v1/admin/rmb-wallet/withdrawals/3/reject', [])->assertStatus(422)->assertJsonValidationErrors('reason');
         $this->postJson('/api/v1/admin/rmb-wallet/deposits/3/delete')->assertNotFound();
         $this->getJson('/api/v1/admin/rmb-wallet/file?path=../include/config.php')->assertStatus(422);
         Http::assertNothingSent();
@@ -128,12 +128,15 @@ class RmbWalletAdminTest extends TestCase
         Http::fake(['rmb.test/*' => Http::response(['success' => true, 'message' => 'Done', 'data' => []])]);
         $this->admin();
 
-        $this->postJson('/api/v1/admin/rmb-wallet/usdt-withdrawals/4/complete', [])->assertStatus(422)->assertJsonValidationErrors('tx_hash');
+        $this->postJson('/api/v1/admin/rmb-wallet/usdt-withdrawals/4/reject', [])->assertStatus(422)->assertJsonValidationErrors('reason');
         $this->postJson('/api/v1/admin/rmb-wallet/rmb-sells/4/proof', [])->assertStatus(422)->assertJsonValidationErrors('file');
         $this->postJson('/api/v1/admin/rmb-wallet/users/4/funds', ['currency' => 'EUR', 'amount' => 0])->assertStatus(422)->assertJsonValidationErrors(['currency', 'amount', 'reason']);
         Http::assertNothingSent();
 
-        $this->postJson('/api/v1/admin/rmb-wallet/usdt-withdrawals/4/complete', ['tx_hash' => 'abc'])->assertOk();
+        $this->postJson('/api/v1/admin/rmb-wallet/usdt-withdrawals/4/complete', [])->assertOk(); // TxID optional, like the web
+        $this->postJson('/api/v1/admin/rmb-wallet/withdrawals/4/complete', [])->assertOk(); // MoMo reference optional too
+        $this->postJson('/api/v1/admin/rmb-wallet/transfers/4/sync')->assertOk();
+        $this->getJson('/api/v1/admin/rmb-wallet/funds/recent')->assertOk();
         $this->postJson('/api/v1/admin/rmb-wallet/users/4/funds', ['currency' => 'GHS', 'amount' => -20, 'reason' => 'Correction'])->assertOk();
         $this->postJson('/api/v1/admin/rmb-wallet/users/4/authoff')->assertOk();
         $this->postJson('/api/v1/admin/rmb-wallet/users/4/pinreset')->assertOk();
@@ -146,7 +149,7 @@ class RmbWalletAdminTest extends TestCase
 
             return true;
         });
-        $this->assertSame(['/usdt-withdrawals/4/complete', '/users/4/funds', '/users/4/2fa-off', '/users/4/pin-reset', '/usdt-withdrawals'], $routes);
+        $this->assertSame(['/usdt-withdrawals/4/complete', '/withdrawals/4/complete', '/transfers/4/sync', '/funds/recent', '/users/4/funds', '/users/4/2fa-off', '/users/4/pin-reset', '/usdt-withdrawals'], $routes);
     }
 
     public function test_settings_only_allow_the_listed_keys(): void

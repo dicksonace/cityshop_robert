@@ -405,6 +405,8 @@ Route::prefix('v1')->group(function () {
                 Route::get('/settings', 'settings');
                 Route::post('/settings', 'updateSettings');
                 Route::post('/settings/rmb-sell', 'updateSellSettings');
+                Route::post('/settings/rmb-sell-qr', 'updateSellQr');
+                Route::get('/funds/recent', 'recentFunds');
                 Route::get('/{resource}', 'index')->whereIn('resource', [...$records, 'transactions']);
                 Route::get('/{resource}/{id}', 'show')->whereIn('resource', $records)->whereNumber('id');
                 Route::post('/{resource}/{id}/{action}', 'action')->whereIn('resource', $records)->whereNumber('id')->whereAlpha('action');
