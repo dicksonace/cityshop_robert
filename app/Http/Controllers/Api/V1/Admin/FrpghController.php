@@ -59,6 +59,12 @@ class FrpghController extends Controller
         return $this->pass($this->frpgh->client()->post('/users/'.$id.'/2fa-off'));
     }
 
+    /** Customer can't get the SMS code: clear their order PIN (they create a new one with their password). */
+    public function userPinReset(int $id): JsonResponse
+    {
+        return $this->pass($this->frpgh->client()->post('/users/'.$id.'/pin-reset'));
+    }
+
     /** Deletes the customer on frpgh.com; refused there while they have a balance or open work. */
     public function userDelete(int $id): JsonResponse
     {

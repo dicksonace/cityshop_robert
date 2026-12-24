@@ -136,6 +136,7 @@ class RmbWalletAdminTest extends TestCase
         $this->postJson('/api/v1/admin/rmb-wallet/usdt-withdrawals/4/complete', ['tx_hash' => 'abc'])->assertOk();
         $this->postJson('/api/v1/admin/rmb-wallet/users/4/funds', ['currency' => 'GHS', 'amount' => -20, 'reason' => 'Correction'])->assertOk();
         $this->postJson('/api/v1/admin/rmb-wallet/users/4/authoff')->assertOk();
+        $this->postJson('/api/v1/admin/rmb-wallet/users/4/pinreset')->assertOk();
         $this->getJson('/api/v1/admin/rmb-wallet/usdt-withdrawals?status=open')->assertOk();
 
         $routes = [];
@@ -145,7 +146,7 @@ class RmbWalletAdminTest extends TestCase
 
             return true;
         });
-        $this->assertSame(['/usdt-withdrawals/4/complete', '/users/4/funds', '/users/4/2fa-off', '/usdt-withdrawals'], $routes);
+        $this->assertSame(['/usdt-withdrawals/4/complete', '/users/4/funds', '/users/4/2fa-off', '/users/4/pin-reset', '/usdt-withdrawals'], $routes);
     }
 
     public function test_settings_only_allow_the_listed_keys(): void

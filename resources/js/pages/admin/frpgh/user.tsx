@@ -12,6 +12,7 @@ type User = {
     created_at: string;
     last_login_at: string | null;
     totp_enabled_at?: string | null;
+    order_pin_set_at?: string | null;
 };
 type Tx = {
     id: number;
@@ -78,6 +79,23 @@ export default function FrpghUser({
                             title={`On since ${when(user.totp_enabled_at)}`}
                         >
                             Turn off Google Authenticator
+                        </button>
+                    ) : null}
+                    {user.order_pin_set_at ? (
+                        <button
+                            onClick={() => {
+                                if (
+                                    confirm(
+                                        `Reset the order PIN of ${user.name}?\n\nOnly when they can't get the SMS code and you are sure it is really them. They create a new PIN (with their password) on their next order.`,
+                                    )
+                                ) {
+                                    router.post(route('admin.frpgh.users.pin-reset', user.id), {}, { preserveScroll: true });
+                                }
+                            }}
+                            className="rounded-xl bg-white px-3 py-1.5 text-sm font-bold text-amber-700 ring-1 ring-amber-200"
+                            title={`PIN set ${when(user.order_pin_set_at)}`}
+                        >
+                            Reset order PIN
                         </button>
                     ) : null}
                     <button

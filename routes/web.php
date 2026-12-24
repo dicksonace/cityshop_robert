@@ -480,6 +480,7 @@ Route::prefix('admin24')->name('admin.')->middleware(['auth', 'role:admin'])->gr
         Route::post('/users/{id}/adjust', 'userAdjust')->whereNumber('id')->name('users.adjust');
         Route::post('/users/{id}/delete', 'userDelete')->whereNumber('id')->name('users.delete');
         Route::post('/users/{id}/2fa-off', 'userTwoFactorOff')->whereNumber('id')->name('users.2fa-off');
+        Route::post('/users/{id}/pin-reset', 'userPinReset')->whereNumber('id')->name('users.pin-reset');
         Route::get('/legacy', 'legacy')->name('legacy');
         Route::post('/legacy/import', 'legacyImport')->name('legacy.import');
         Route::get('/funding', 'funding')->name('funding');

@@ -376,6 +376,7 @@ Route::prefix('v1')->group(function () {
                 Route::post('/users/{id}/adjust', 'userAdjust')->whereNumber('id');
                 Route::post('/users/{id}/delete', 'userDelete')->whereNumber('id');
                 Route::post('/users/{id}/2fa-off', 'userTwoFactorOff')->whereNumber('id');
+                Route::post('/users/{id}/pin-reset', 'userPinReset')->whereNumber('id');
                 Route::get('/users/{id}/legacy', 'userLegacy')->whereNumber('id');
                 Route::get('/legacy', 'legacy');
                 Route::post('/legacy/import', 'legacyImport');

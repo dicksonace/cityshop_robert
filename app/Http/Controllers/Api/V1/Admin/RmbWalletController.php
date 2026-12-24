@@ -22,6 +22,7 @@ class RmbWalletController extends Controller
             'block' => ['reason' => ['required', 'string', 'max:500']],
             'unblock' => [],
             'authoff' => [], // Google Authenticator off (customer lost their phone)
+            'pinreset' => [], // clear the transfer PIN (customer can't get the SMS code)
             'funds' => [ // like Add Funds in the web admin; a minus amount removes funds
                 'currency' => ['required', 'in:GHS,RMB,RMB_USDT,USDT'],
                 'amount' => ['required', 'numeric', 'not_in:0', 'between:-1000000,1000000'],
@@ -104,7 +105,7 @@ class RmbWalletController extends Controller
         $rules = self::ACTIONS[$resource][$action] ?? null;
         abort_if($rules === null, 404);
 
-        $remote = $action === 'authoff' ? '2fa-off' : $action;
+        $remote = ['authoff' => '2fa-off', 'pinreset' => 'pin-reset'][$action] ?? $action;
         $body = $rules ? $request->validate($rules) : [];
         unset($body['file']);
         if ($request->hasFile('file')) {

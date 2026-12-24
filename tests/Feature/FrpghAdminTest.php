@@ -7,7 +7,6 @@ use App\Models\GsmService;
 use App\Models\User;
 use App\Services\FrpghCatalogSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
@@ -166,6 +165,8 @@ class FrpghAdminTest extends TestCase
         Sanctum::actingAs(User::factory()->create(['role' => UserRole::Admin]));
 
         $this->postJson('/api/v1/admin/frpgh/users/5/2fa-off')->assertOk();
+        $this->postJson('/api/v1/admin/frpgh/users/5/pin-reset')->assertOk();
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'r=%2Fusers%2F5%2Fpin-reset') && $request->method() === 'POST');
         Http::assertSent(fn (Request $request) => str_contains($request->url(), 'r=%2Fusers%2F5%2F2fa-off') && $request->method() === 'POST');
     }
 
