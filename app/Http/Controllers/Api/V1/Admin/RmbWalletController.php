@@ -21,26 +21,49 @@ class RmbWalletController extends Controller
             'reject' => ['reason' => ['required', 'string', 'max:500']],
             'block' => ['reason' => ['required', 'string', 'max:500']],
             'unblock' => [],
+            'authoff' => [], // Google Authenticator off (customer lost their phone)
+            'funds' => [ // like Add Funds in the web admin; a minus amount removes funds
+                'currency' => ['required', 'in:GHS,RMB,RMB_USDT,USDT'],
+                'amount' => ['required', 'numeric', 'not_in:0', 'between:-1000000,1000000'],
+                'reason' => ['required', 'string', 'max:500'],
+            ],
         ],
         'deposits' => [
             'approve' => [],
             'reject' => ['note' => ['required', 'string', 'max:500']],
             'amount' => ['amount' => ['required', 'numeric', 'min:0.01', 'max:1000000']],
         ],
+        // 'file' = receipt / payout screenshot (or rejection evidence), sent on as base64.
         'transfers' => [
             'processing' => [],
-            'complete' => ['note' => ['nullable', 'string', 'max:500']],
-            'reject' => ['note' => ['required', 'string', 'max:500']],
+            'complete' => ['note' => ['nullable', 'string', 'max:500'], 'file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120']],
+            'reject' => ['note' => ['required', 'string', 'max:500'], 'file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120']],
         ],
         'withdrawals' => [
-            'complete' => ['reference' => ['required', 'string', 'max:190']],
+            'complete' => ['reference' => ['required', 'string', 'max:190'], 'file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120']],
+            'reject' => ['reason' => ['required', 'string', 'max:500'], 'file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120']],
+        ],
+        'usdt-withdrawals' => [
+            'processing' => [],
+            'complete' => ['tx_hash' => ['required', 'string', 'max:190'], 'file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120']],
             'reject' => ['reason' => ['required', 'string', 'max:500']],
         ],
         'rmb-sells' => [
             'processing' => [],
-            'complete' => ['note' => ['nullable', 'string', 'max:500']],
+            'complete' => ['note' => ['nullable', 'string', 'max:500'], 'file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120']],
+            'proof' => ['file' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120']],
             'reject' => ['note' => ['required', 'string', 'max:500']],
         ],
+    ];
+
+    /** Settings the app can change; RMB Wallet checks the same list. */
+    private const SETTINGS = [
+        'ghs_to_rmb_rate', 'rmb_to_ghs_rate', 'usdt_to_rmb_rate', 'rmb_to_usdt_rate',
+        'min_deposit_amount', 'max_deposit_amount', 'online_deposit_min_amount', 'online_deposit_max_amount',
+        'manual_payment_enabled', 'manual_payment_provider', 'manual_payment_number', 'manual_payment_account_name',
+        'usdt_deposit_enabled', 'usdt_wallet_address', 'usdt_network', 'binance_id', 'min_usdt_deposit', 'usdt_withdrawal_fee',
+        'ghs_deposit_locked', 'ghs_deposit_lock_message', 'ghs_auto_deposit_locked', 'ghs_auto_deposit_lock_message',
+        'usdt_deposit_locked', 'usdt_deposit_lock_message',
     ];
 
     public function __construct(private readonly RmbWalletAdminClient $rmb) {}
@@ -81,7 +104,50 @@ class RmbWalletController extends Controller
         $rules = self::ACTIONS[$resource][$action] ?? null;
         abort_if($rules === null, 404);
 
-        return $this->pass($this->rmb->post('/'.$resource.'/'.$id.'/'.$action, $rules ? $request->validate($rules) : []));
+        $remote = $action === 'authoff' ? '2fa-off' : $action;
+        $body = $rules ? $request->validate($rules) : [];
+        unset($body['file']);
+        if ($request->hasFile('file')) {
+            $body['file_b64'] = base64_encode((string) file_get_contents($request->file('file')->getRealPath()));
+            $body['file_name'] = $request->file('file')->getClientOriginalName();
+        }
+
+        return $this->pass($this->rmb->post('/'.$resource.'/'.$id.'/'.$remote, $body));
+    }
+
+    /** Rates, deposit limits, MoMo account, USDT and deposit locks, plus the Sell RMB setup. */
+    public function settings(): JsonResponse
+    {
+        return $this->pass($this->rmb->get('/settings'));
+    }
+
+    public function updateSettings(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'settings' => ['required', 'array', 'min:1'],
+            'settings.*' => ['nullable', 'max:500'],
+        ]);
+        $unknown = array_diff(array_keys($data['settings']), self::SETTINGS);
+        if ($unknown) {
+            return response()->json(['message' => 'These settings can only be changed in the RMB Wallet web admin: '.implode(', ', $unknown)], 422);
+        }
+
+        return $this->pass($this->rmb->post('/settings', ['settings' => array_map(fn ($v) => is_bool($v) ? ($v ? '1' : '0') : (string) $v, $data['settings'])]));
+    }
+
+    public function updateSellSettings(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'alipay_account_name' => ['required_if:enabled,true,1', 'nullable', 'string', 'max:190'],
+            'alipay_account_id' => ['nullable', 'string', 'max:190'],
+            'rmb_to_ghs_rate' => ['required', 'numeric', 'gt:0', 'max:1000'],
+            'min_rmb_amount' => ['required', 'numeric', 'gt:0', 'max:1000000'],
+            'instructions' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $data['enabled'] = $data['enabled'] ? 1 : 0;
+
+        return $this->pass($this->rmb->post('/settings/rmb-sell', $data));
     }
 
     /** An uploaded image from RMB Wallet (ID card, payment proof, Alipay QR, receipt) as base64. */

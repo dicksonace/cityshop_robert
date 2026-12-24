@@ -49,7 +49,7 @@ class RmbWalletAdminClient
      * Pending counts for the admin home screen (refreshes every few seconds).
      * Cached 15 s for all admins; a failure is cached 60 s and the tiles are hidden.
      *
-     * @return array{users_pending: int, deposits_pending: int, transfers_open: int, withdrawals_open: int, rmb_sells_open: int}|null
+     * @return array{users_pending: int, deposits_pending: int, transfers_open: int, withdrawals_open: int, usdt_withdrawals_open: int, rmb_sells_open: int}|null
      */
     public function counts(): ?array
     {
@@ -68,7 +68,7 @@ class RmbWalletAdminClient
             return null;
         }
         $counts = [];
-        foreach (['users_pending', 'deposits_pending', 'transfers_open', 'withdrawals_open', 'rmb_sells_open'] as $k) {
+        foreach (['users_pending', 'deposits_pending', 'transfers_open', 'withdrawals_open', 'usdt_withdrawals_open', 'rmb_sells_open'] as $k) {
             $counts[$k] = (int) ($r['data'][$k] ?? 0);
         }
         Cache::put(self::COUNTS_KEY, ['ok' => true, 'counts' => $counts], 15);

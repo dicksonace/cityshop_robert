@@ -398,12 +398,15 @@ Route::prefix('v1')->group(function () {
 
             // RMB Wallet (rmb-wallet.net) admin — proxied to its signed admin API.
             Route::prefix('rmb-wallet')->controller(AdminRmbWalletController::class)->group(function () {
-                $resources = ['users', 'deposits', 'transfers', 'withdrawals', 'rmb-sells', 'transactions'];
+                $records = ['users', 'deposits', 'transfers', 'withdrawals', 'usdt-withdrawals', 'rmb-sells'];
                 Route::get('/stats', 'stats');
                 Route::get('/file', 'file');
-                Route::get('/{resource}', 'index')->whereIn('resource', $resources);
-                Route::get('/{resource}/{id}', 'show')->whereIn('resource', ['users', 'deposits', 'transfers', 'withdrawals', 'rmb-sells'])->whereNumber('id');
-                Route::post('/{resource}/{id}/{action}', 'action')->whereIn('resource', ['users', 'deposits', 'transfers', 'withdrawals', 'rmb-sells'])->whereNumber('id')->whereAlpha('action');
+                Route::get('/settings', 'settings');
+                Route::post('/settings', 'updateSettings');
+                Route::post('/settings/rmb-sell', 'updateSellSettings');
+                Route::get('/{resource}', 'index')->whereIn('resource', [...$records, 'transactions']);
+                Route::get('/{resource}/{id}', 'show')->whereIn('resource', $records)->whereNumber('id');
+                Route::post('/{resource}/{id}/{action}', 'action')->whereIn('resource', $records)->whereNumber('id')->whereAlpha('action');
             });
 
             Route::get('/sell-rmb', [AdminSellRmbController::class, 'index']);
