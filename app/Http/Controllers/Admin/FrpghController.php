@@ -65,6 +65,11 @@ class FrpghController extends Controller
         return $this->forward('/users/'.$id.'/adjust', $request->validate(FrpghAdminService::rules('user.adjust')));
     }
 
+    public function userTwoFactorOff(int $id): RedirectResponse
+    {
+        return $this->forward('/users/'.$id.'/2fa-off', []);
+    }
+
     public function userDelete(int $id): RedirectResponse
     {
         $r = $this->frpgh->client()->post('/users/'.$id.'/delete', ['confirm' => 'DELETE']);

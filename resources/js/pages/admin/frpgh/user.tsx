@@ -11,6 +11,7 @@ type User = {
     status: string;
     created_at: string;
     last_login_at: string | null;
+    totp_enabled_at?: string | null;
 };
 type Tx = {
     id: number;
@@ -60,8 +61,25 @@ export default function FrpghUser({
             subtitle={`${user.email}${user.phone ? ' · ' + user.phone : ''}`}
             error={error}
             actions={
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                     <Chip value={user.status} />
+                    {user.totp_enabled_at ? (
+                        <button
+                            onClick={() => {
+                                if (
+                                    confirm(
+                                        `Turn off Google Authenticator for ${user.name}?\n\nOnly do this if they lost their phone and you are sure it is really them. They can set it up again in Account.`,
+                                    )
+                                ) {
+                                    router.post(route('admin.frpgh.users.2fa-off', user.id), {}, { preserveScroll: true });
+                                }
+                            }}
+                            className="rounded-xl bg-white px-3 py-1.5 text-sm font-bold text-amber-700 ring-1 ring-amber-200"
+                            title={`On since ${when(user.totp_enabled_at)}`}
+                        >
+                            Turn off Google Authenticator
+                        </button>
+                    ) : null}
                     <button
                         onClick={() => {
                             if (confirm(blocked ? 'Activate this customer?' : 'Block this customer? They will not be able to sign in.')) {

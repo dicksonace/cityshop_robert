@@ -53,6 +53,12 @@ class FrpghController extends Controller
         return $this->pass($this->frpgh->client()->get('/users/'.$id.'/legacy', [], 60));
     }
 
+    /** Customer lost their phone: switch their Google Authenticator off on frpgh.com. */
+    public function userTwoFactorOff(int $id): JsonResponse
+    {
+        return $this->pass($this->frpgh->client()->post('/users/'.$id.'/2fa-off'));
+    }
+
     /** Deletes the customer on frpgh.com; refused there while they have a balance or open work. */
     public function userDelete(int $id): JsonResponse
     {

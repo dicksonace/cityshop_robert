@@ -160,6 +160,15 @@ class FrpghAdminTest extends TestCase
         Http::assertSent(fn (Request $request) => str_contains($request->url(), 'r=%2Fusers%2F4%2Flegacy'));
     }
 
+    public function test_google_authenticator_can_be_switched_off_for_a_customer(): void
+    {
+        Http::fake(['frpgh.test/*' => Http::response(['success' => true, 'message' => 'Google Authenticator switched off.', 'data' => []])]);
+        Sanctum::actingAs(User::factory()->create(['role' => UserRole::Admin]));
+
+        $this->postJson('/api/v1/admin/frpgh/users/5/2fa-off')->assertOk();
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'r=%2Fusers%2F5%2F2fa-off') && $request->method() === 'POST');
+    }
+
     public function test_non_admins_cannot_reach_frpgh_admin(): void
     {
         Sanctum::actingAs(User::factory()->create(['role' => UserRole::Buyer]));
